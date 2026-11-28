@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { formatDateRange, type DateRange } from '../../lib';
 import { Button } from '../button/button';
 import { TextField } from '../text-field/text-field';
+import { validateDateRange } from './validate-date-range';
 import styles from './date-range-picker.module.css';
 
 type DateRangePickerProps = {
@@ -32,7 +33,7 @@ export function DateRangePicker({
   const id = useId();
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState('');
-  const [error, setError] = useState<string>();
+  const [errors, setErrors] = useState<{ start?: string; end?: string }>({});
   const rangeSummary = shortSummary ?? (value ? formatDateRange(value) : 'Выберите даты');
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -41,12 +42,13 @@ export function DateRangePicker({
     const fields = new FormData(event.currentTarget);
     const end = fields.get('end');
 
-    if (!allowSameDay && end === start) {
-      setError('Дата возврата должна быть позже даты выдачи.');
-    } else if (typeof end === 'string' && start && end >= start) {
-      onValueChange({ start, end });
-      setOpen(false);
+    const nextErrors = validateDateRange(start, end, allowSameDay);
+    if (nextErrors.start || nextErrors.end || typeof end !== 'string') {
+      setErrors(nextErrors);
+      return;
     }
+    onValueChange({ start, end });
+    setOpen(false);
   }
 
   return (
@@ -55,7 +57,7 @@ export function DateRangePicker({
       onOpenChange={(next) => {
         if (next) {
           setStart(value?.start ?? '');
-          setError(undefined);
+          setErrors({});
         }
         setOpen(next);
       }}
@@ -93,9 +95,10 @@ export function DateRangePicker({
               type="date"
               label="Дата выдачи"
               value={start}
+              error={errors.start}
               onChange={(event) => {
                 setStart(event.currentTarget.value);
-                setError(undefined);
+                setErrors({});
               }}
               required
             />
@@ -106,8 +109,8 @@ export function DateRangePicker({
               label="Дата возврата"
               defaultValue={value?.end}
               min={start || undefined}
-              error={error}
-              onChange={() => setError(undefined)}
+              error={errors.end}
+              onChange={() => setErrors({})}
               required
             />
             <Button type="submit" variant="secondary" disabled={disabled}>
