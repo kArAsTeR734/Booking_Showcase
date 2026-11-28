@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateRange } from './date-range';
+import { formatDateRange, isValidDate } from './date-range';
 
 describe('formatDateRange', () => {
   it('показывает даты и длительность проката на русском', () => {
@@ -19,4 +19,16 @@ describe('formatDateRange', () => {
       /2026.*2027.*2 дня/,
     );
   });
+});
+
+describe('isValidDate', () => {
+  it.each(['2028-02-29', '2026-12-31'])('accepts calendar dates in YYYY-MM-DD: %s', (value) => {
+    expect(isValidDate(value)).toBe(true);
+  });
+  it.each(['22026-12-01', '2026-02-29', '2026-13-01', '2026-1-01', ''])(
+    'rejects invalid dates: %s',
+    (value) => {
+      expect(isValidDate(value)).toBe(false);
+    },
+  );
 });
