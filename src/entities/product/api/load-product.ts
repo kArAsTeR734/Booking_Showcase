@@ -2,8 +2,8 @@ import 'server-only';
 
 import { QueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { MockApiError, requestMock } from '@/shared/api';
-import { productDetailSchema } from '../model/product-detail';
+import { MockApiError } from '@/shared/api';
+import { getProduct } from './get-product';
 
 export async function loadProduct(id: string) {
   const client = new QueryClient();
@@ -12,12 +12,7 @@ export async function loadProduct(id: string) {
       queryKey: ['product', id],
       queryFn: async ({ signal }) => {
         const origin = `http://127.0.0.1:${process.env.PORT ?? 3000}`;
-        const response = await requestMock(
-          `/products/${encodeURIComponent(id)}`,
-          { signal, cache: 'no-store' },
-          origin,
-        );
-        return productDetailSchema.parse(await response.json());
+        return getProduct(id, signal, origin);
       },
       retry: false,
     });

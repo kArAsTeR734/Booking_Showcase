@@ -13,6 +13,10 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    store.setState({ retry: () => setAttempt((value) => value + 1) });
+  }, [store]);
+
+  useEffect(() => {
     const token = getSessionToken();
     if (!token) {
       store.setState({ status: 'guest' });

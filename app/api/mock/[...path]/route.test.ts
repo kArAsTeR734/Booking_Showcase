@@ -16,8 +16,11 @@ function request(method: 'GET' | 'POST', path: string, headers?: HeadersInit, bo
   );
 }
 
-async function login() {
-  const response = await request('POST', 'session/login');
+async function login(email = `${crypto.randomUUID()}@example.com`) {
+  const response = await request('POST', 'session/login', undefined, {
+    email,
+    password: 'password',
+  });
   const { token } = await response.json();
   return { Authorization: `Bearer ${token}` };
 }
@@ -88,13 +91,15 @@ describe('rental HTTP mock', () => {
 
   it('identifies unavailable items, retries payment on the same booking and keeps history session-scoped', async () => {
     const headers = { ...(await login()), 'Idempotency-Key': 'cart-1' };
+    const period = { start: '2026-09-14', end: '2026-09-17' };
+    const contacts = { name: 'Иван', phone: '+7 900 123 45 67' };
     const tent = { productId: 'tent', quantity: 1 };
     const sup = { productId: 'sup', quantity: 1 };
     const conflict = await request(
       'POST',
       'bookings',
       { ...headers, 'x-mock-scenario': 'availability-conflict' },
-      { items: [tent, sup] },
+      { items: [tent, sup], period, contacts, serviceIds: [] },
     );
     expect(conflict.status).toBe(409);
     expect(await conflict.json()).toEqual({
@@ -102,15 +107,18 @@ describe('rental HTTP mock', () => {
       unavailableProductIds: ['tent'],
     });
 
-    const body = { items: [sup] };
+    const body = { items: [sup], period, contacts, serviceIds: [] };
     const created = await request('POST', 'bookings', headers, body);
     expect(created.status).toBe(201);
     const booking = await created.json();
     const duplicate = await request('POST', 'bookings', headers, body);
     expect(await duplicate.json()).toEqual(booking);
-    expect((await request('POST', 'bookings', headers, { items: [tent] })).status).toBe(409);
+    expect((await request('POST', 'bookings', headers, { ...body, items: [tent] })).status).toBe(
+      409,
+    );
     expect(
-      (await request('POST', 'bookings', headers, { items: [{ ...sup, quantity: 0 }] })).status,
+      (await request('POST', 'bookings', headers, { ...body, items: [{ ...sup, quantity: 0 }] }))
+        .status,
     ).toBe(400);
 
     const payment = `bookings/${booking.id}/payment`;
@@ -133,7 +141,10 @@ describe('rental HTTP mock', () => {
 
 describe('session identity', () => {
   it('returns the same user when a token is verified and rejects an unknown token', async () => {
-    const loginResponse = await request('POST', 'session/login');
+    const loginResponse = await request('POST', 'session/login', undefined, {
+      email: 'identity@example.com',
+      password: 'password',
+    });
     const session = await loginResponse.json();
     expect(session).toMatchObject({
       token: expect.any(String),
@@ -145,5 +156,40 @@ describe('session identity', () => {
     expect(await verified.json()).toEqual(session);
     const rejected = await request('POST', 'session/refresh', { Authorization: 'Bearer unknown' });
     expect(rejected.status).toBe(401);
+  });
+
+  it('сохраняет снимок и безопасный повтор после повторного входа владельца', async () => {
+    const email = `${crypto.randomUUID()}@example.com`;
+    const headers = { ...(await login(email)), 'Idempotency-Key': 'same-attempt' };
+    const body = {
+      items: [
+        { productId: 'tent', quantity: 2 },
+        { productId: 'backpack', quantity: 1 },
+      ],
+      period: { start: '2026-09-14', end: '2026-09-17' },
+      contacts: { name: 'Иван', phone: '+7 900 123 45 67' },
+      serviceIds: ['insurance', 'cleaning'],
+    };
+    const created = await (await request('POST', 'bookings', headers, body)).json();
+    expect(created).toMatchObject({
+      number: expect.stringMatching(/^NR-/),
+      status: 'pending-payment',
+      pickup: { address: 'ул. Лесная, 18', pickupTime: '10:00', returnTime: '18:00' },
+      totals: { days: 3, rental: 6600, deposit: 7500, services: 640, total: 14740 },
+    });
+    const renewed = { ...(await login(email)), 'Idempotency-Key': 'same-attempt' };
+    expect(await (await request('POST', 'bookings', renewed, body)).json()).toEqual(created);
+    expect(
+      (await request('POST', 'session/login', undefined, { email, password: 'wrong' })).status,
+    ).toBe(401);
+    const other = await login();
+    expect((await request('GET', `bookings/${created.id}`, other)).status).toBe(404);
+    expect((await request('POST', `bookings/${created.id}/payment`, other)).status).toBe(404);
+    const paid = await (await request('POST', `bookings/${created.id}/payment`, renewed)).json();
+    expect(paid.status).toBe('paid');
+    expect(await (await request('POST', `bookings/${created.id}/payment`, renewed)).json()).toEqual(
+      paid,
+    );
+    expect(await (await request('GET', `bookings/${created.id}`, renewed)).json()).toEqual(paid);
   });
 });

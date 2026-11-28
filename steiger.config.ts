@@ -45,4 +45,9 @@ export default defineConfig([
     files: ['./src/features/add-to-cart/**', './src/features/share-product/**'],
     rules: { 'fsd/insignificant-slice': 'off' },
   },
+  {
+    // Корзина — самостоятельный блок с собственными действиями по спецификации оформления.
+    files: ['./src/widgets/cart-items/**'],
+    rules: { 'fsd/insignificant-slice': 'off' },
+  },
 ]);

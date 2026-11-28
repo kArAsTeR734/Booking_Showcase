@@ -24,6 +24,8 @@
 .info {
   display: grid;
   gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .category {
   color: var(--design-warning);
@@ -41,12 +43,20 @@
 .total {
   justify-self: end;
   font: 700 1rem/1.25 var(--font-heading);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 600px) {
   .item {
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-sm);
+  }
+  .image {
+    grid-row: span 3;
+  }
+  .item > :nth-child(3),
+  .total {
+    grid-column: 2;
+    justify-self: start;
   }
 }

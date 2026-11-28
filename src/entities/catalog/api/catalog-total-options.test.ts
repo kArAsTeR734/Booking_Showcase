@@ -30,6 +30,6 @@ it('keeps zero distinct from an invalid response or an HTTP failure', async () =
   await expect(client.query(catalogTotalOptions('minPrice=1700'))).resolves.toBe(0);
   await expect(client.query(catalogTotalOptions('category=tents'))).rejects.toThrow();
   await expect(client.query(catalogTotalOptions('category=sup'))).rejects.toEqual(
-    new MockApiError(503),
+    new MockApiError(503, { total: 0 }),
   );
 });

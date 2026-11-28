@@ -6,8 +6,8 @@ import { Button, TextField } from '@/shared/ui';
 import { useLoginForm } from '../../model/use-login-form';
 import styles from './login-form.module.css';
 
-export function LoginForm() {
-  const { register, errors, onSubmit, isPending, isSuccess, requestError } = useLoginForm();
+export function LoginForm({ returnTo }: { returnTo: string }) {
+  const { register, errors, onSubmit, isPending, isSuccess, requestError } = useLoginForm(returnTo);
   const [isPasswordVisible, setPasswordVisible] = useState(false);
   const PasswordIcon = isPasswordVisible ? EyeOff : Eye;
 

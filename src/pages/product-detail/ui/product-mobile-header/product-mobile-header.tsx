@@ -1,10 +1,12 @@
 'use client';
 
 import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CartCount } from '@/entities/cart';
 import { ShareProduct } from '@/features/share-product';
 import { Button } from '@/shared/ui';
+import { ROUTES } from '@/shared/const';
 import styles from './product-mobile-header.module.css';
 
 export function ProductMobileHeader({
@@ -26,7 +28,9 @@ export function ProductMobileHeader({
       </Button>
       <strong>Карточка</strong>
       <div className={styles.actions}>
-        <CartCount compact />
+        <Link href={ROUTES.cart}>
+          <CartCount compact />
+        </Link>
         <ShareProduct href={productUrl} />
       </div>
     </header>

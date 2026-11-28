@@ -119,9 +119,9 @@ export function ProductDetail({
             searchHref={catalogUrl}
             dateControl={null}
             cartControl={
-              <span className={buttonVariants({ size: 'sm' })}>
+              <Link href={ROUTES.cart} className={buttonVariants({ size: 'sm' })}>
                 <CartCount />
-              </span>
+              </Link>
             }
           />
         </div>

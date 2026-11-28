@@ -1,0 +1,42 @@
+.page {
+  max-width: 960px;
+  padding: 48px 24px 80px;
+  margin: auto;
+}
+.page h1 {
+  font-size: clamp(30px, 4vw, 44px);
+}
+.card {
+  border: 1px solid #e3e9e5;
+  background: white;
+  border-radius: 18px;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.tiles div {
+  background: #f3f7f4;
+  padding: 16px;
+  border-radius: 12px;
+}
+.tiles h3 {
+  margin-top: 0;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+@media (max-width: 820px) {
+  .page {
+    padding: 24px 18px 60px;
+  }
+  .tiles {
+    grid-template-columns: 1fr;
+  }
+}

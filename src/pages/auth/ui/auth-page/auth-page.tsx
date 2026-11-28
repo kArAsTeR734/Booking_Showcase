@@ -2,7 +2,7 @@ import { LoginForm } from '@/features/sign-in';
 import { AuthIntro } from '../auth-intro/auth-intro';
 import styles from './auth-page.module.css';
 
-export function AuthPage() {
+export function AuthPage({ returnTo }: { returnTo: string }) {
   return (
     <main className={styles.page}>
       <AuthIntro />
@@ -12,7 +12,7 @@ export function AuthPage() {
           <h1 id="auth-title">Войдите в аккаунт</h1>
           <p className={styles.description}>История броней доступна только после входа.</p>
         </header>
-        <LoginForm />
+        <LoginForm returnTo={returnTo} />
       </section>
     </main>
   );

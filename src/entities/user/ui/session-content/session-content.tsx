@@ -16,7 +16,7 @@ export function SessionContent({
   onRetry: () => void;
 }) {
   const status = useSessionStore((state) => state.status);
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
   const router = useRouter();
   // The prerendered 404 and the browser can see different paths during hydration.
   const hydrated = useSyncExternalStore(
@@ -24,12 +24,14 @@ export function SessionContent({
     () => true,
     () => false,
   );
-  const requiresSession = hydrated && pathname === ROUTES.bookingHistory;
+  const requiresSession =
+    hydrated &&
+    (pathname === ROUTES.bookingHistory || /^\/card\/success\/[A-Za-z0-9_-]+$/.test(pathname));
   const redirecting = requiresSession && status === 'guest';
 
   useEffect(() => {
-    if (redirecting) router.replace(ROUTES.auth);
-  }, [redirecting, router]);
+    if (redirecting) router.replace(`${ROUTES.auth}?returnTo=${encodeURIComponent(pathname)}`);
+  }, [redirecting, router, pathname]);
 
   if (!requiresSession && pathname !== ROUTES.auth) return children;
 

@@ -10,6 +10,7 @@ type QuantityStepperProps = {
   min?: number;
   max?: number;
   label?: string;
+  disabled?: boolean;
 };
 
 export function QuantityStepper({
@@ -18,6 +19,7 @@ export function QuantityStepper({
   min = 1,
   max,
   label = 'Количество',
+  disabled = false,
 }: QuantityStepperProps) {
   return (
     <div className={styles.stepper} role="group" aria-label={label}>
@@ -25,7 +27,7 @@ export function QuantityStepper({
         variant="ghost"
         size="icon-xs"
         aria-label="Уменьшить количество"
-        disabled={value <= min}
+        disabled={disabled || value <= min}
         onClick={() => onValueChange(value - 1)}
       >
         <Minus aria-hidden />
@@ -35,7 +37,7 @@ export function QuantityStepper({
         variant="ghost"
         size="icon-xs"
         aria-label="Увеличить количество"
-        disabled={max !== undefined && value >= max}
+        disabled={disabled || (max !== undefined && value >= max)}
         onClick={() => onValueChange(value + 1)}
       >
         <Plus aria-hidden />
