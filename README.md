@@ -43,10 +43,10 @@
 
 ```json
 {
-  "items": [{ "productId": "tent", "quantity": 2 }],
-  "period": { "start": "2026-09-14", "end": "2026-09-17" },
-  "contacts": { "name": "Иван Иванов", "phone": "+7 900 123 45 67" },
-  "serviceIds": ["insurance", "cleaning"]
+    "items": [{ "productId": "tent", "quantity": 2 }],
+    "period": { "start": "2026-09-14", "end": "2026-09-17" },
+    "contacts": { "name": "Иван Иванов", "phone": "+7 900 123 45 67" },
+    "serviceIds": ["insurance", "cleaning"]
 }
 ```
 
@@ -90,7 +90,8 @@
 Адреса переходов объявлены в `src/shared/const/routes.ts`.
 
 Гость перенаправляется на `/auth` при запросе истории броней. Для корзины и условий выдачи вход не требуется.
-Корзина доступна на `/card`, контакты — на `/card/checkout`, результат — на `/card/success/[id]`, история — на `/booking-history`.
+Корзина доступна на `/card`, контакты — на `/card/checkout`, результат — на `/card/success/[id]`.
+История на `/booking-history` реализуется отдельно.
 
 ## Карточка товара
 
