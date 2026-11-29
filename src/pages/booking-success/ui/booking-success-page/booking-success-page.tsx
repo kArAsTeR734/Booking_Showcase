@@ -87,10 +87,7 @@ export function BookingSuccessPage({ id }: { id: string }) {
                                 <div className={styles.tile}>
                                     <CalendarDays aria-hidden size={20} />
                                     <h3>{periodLabels(booking.period).range}</h3>
-                                    <p>
-                                        {periodLabels(booking.period).duration} · возврат до{' '}
-                                        {booking.pickup.returnTime}
-                                    </p>
+                                    <p>{periodLabels(booking.period).duration}</p>
                                 </div>
                                 <div className={styles.tile}>
                                     <MapPin aria-hidden size={20} />

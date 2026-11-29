@@ -22,7 +22,7 @@
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `GET /products`                       | Каталог. Параметры `category`, `minPrice`, `maxPrice`, `available=true`, `sort=price-asc\|price-desc`, `page`. |
 | `GET /products/{id}`                  | Карточка товара, например `tent` или `sup`.                                                                    |
-| `GET /checkout-options`               | Адрес, местное время выдачи и возврата и тарифы услуг.                                                         |
+| `GET /checkout-options`               | Адрес, местное время выдачи и тарифы услуг.                                                                    |
 | `POST /session/login`                 | Войти с JSON `{"email":"user@example.com","password":"password"}` и получить `token` и `user`.                 |
 | `POST /session/refresh`               | Проверить токен и получить `token` и `user`.                                                                   |
 | `POST /bookings`                      | Создать бронь с `Idempotency-Key` и телом, описанным ниже.                                                     |

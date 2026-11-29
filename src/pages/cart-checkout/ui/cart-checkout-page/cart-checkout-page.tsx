@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -10,7 +11,7 @@ import { getProduct } from '@/entities/product';
 import { useSessionStore } from '@/entities/user';
 import { ROUTES } from '@/shared/const';
 import { MockApiError } from '@/shared/api';
-import { formatDateRange, rubles } from '@/shared/lib';
+import { periodLabels, rubles } from '@/shared/lib';
 import { Button, PriceBreakdownRow } from '@/shared/ui';
 import { CartItems } from '@/widgets/cart-items';
 import { CheckoutHeader, RentalMobileNavigation } from '@/widgets/navigation';
@@ -114,7 +115,41 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
                         ← {step === 'checkout' ? 'В корзину' : 'В каталог'}
                     </Link>
                 )}
-                <h1>{step === 'checkout' ? 'Оформление' : 'Корзина и бронирование'}</h1>
+                <header className={styles.heading}>
+                    <div>
+                        <p className={styles.eyebrow}>Единые даты для всей корзины</p>
+                        <h1>{step === 'checkout' ? 'Оформление' : 'Корзина и бронирование'}</h1>
+                        {hydrated && cart.period && cart.items.length ? (
+                            <p className={styles.orderSummary}>
+                                {count} ед. · {periodLabels(cart.period).range}
+                                {options.data ? ` · пункт ${options.data.pickup.address}` : ''}
+                            </p>
+                        ) : null}
+                    </div>
+                    {hydrated && cart.period && cart.items.length ? (
+                        <ol className={styles.steps} aria-label="Этапы бронирования">
+                            <li
+                                className={styles.step}
+                                aria-current={step === 'cart' ? 'step' : undefined}
+                            >
+                                1&nbsp; Корзина
+                            </li>
+                            <li className={styles.separator} aria-hidden>
+                                <ChevronRight size={16} />
+                            </li>
+                            <li
+                                className={styles.step}
+                                aria-current={step === 'checkout' ? 'step' : undefined}
+                            >
+                                2&nbsp; Контакты
+                            </li>
+                            <li className={styles.separator} aria-hidden>
+                                <ChevronRight size={16} />
+                            </li>
+                            <li className={styles.lastStep}>3 · Подтверждение</li>
+                        </ol>
+                    ) : null}
+                </header>
                 {!hydrated ? (
                     <p role="status">Восстанавливаем корзину…</p>
                 ) : !cart.period || !cart.items.length ? (
@@ -125,13 +160,6 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
                     </section>
                 ) : (
                     <>
-                        <p>
-                            {count} ед. · {formatDateRange(cart.period)} ·{' '}
-                            {options.data?.pickup.address}
-                        </p>
-                        <p className={styles.steps}>
-                            Оформление <span>→</span> Подтверждение
-                        </p>
                         {pending ? <p role="status">Загружаем данные заказа…</p> : null}
                         {hasError ? (
                             <div role="alert">

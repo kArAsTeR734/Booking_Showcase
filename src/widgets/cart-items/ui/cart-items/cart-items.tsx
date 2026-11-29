@@ -1,9 +1,10 @@
 'use client';
+import { CalendarCheck } from 'lucide-react';
 import { CartItem } from '@/entities/cart';
 import { categories } from '@/entities/catalog';
 import type { ProductDetail } from '@/entities/product';
 import type { CheckoutOptions } from '@/entities/booking';
-import { formatDateRange, periodDays, rubles, type DateRange } from '@/shared/lib';
+import { periodDays, periodLabels, rubles, type DateRange } from '@/shared/lib';
 import { Button, DateRangePicker, OptionCheckbox, QuantityStepper } from '@/shared/ui';
 import styles from './cart-items.module.css';
 
@@ -35,18 +36,35 @@ export function CartItems({
     onRemove: (id: string) => void;
     onService: (id: 'insurance' | 'cleaning', selected: boolean) => void;
 }) {
+    const { range, duration } = periodLabels(period);
     return (
         <div className={styles.blocks}>
-            <section className={styles.panel}>
-                <h2>Период аренды</h2>
+            <section aria-label="Период аренды">
                 <DateRangePicker
                     value={period}
                     onValueChange={onPeriod}
                     allowSameDay={false}
                     disabled={disabled}
-                    duration={formatDateRange(period)}
+                    trigger={
+                        <Button
+                            variant="ghost"
+                            className={styles.periodButton}
+                            disabled={disabled}
+                            aria-label={`Изменить период аренды: ${range}, ${duration}`}
+                        >
+                            <CalendarCheck aria-hidden />
+                            <span className={styles.periodText}>
+                                <strong>
+                                    {range} · {duration}
+                                </strong>
+                                <span>Изменение периода пересчитает все позиции.</span>
+                            </span>
+                            <span className={styles.periodAction} aria-hidden>
+                                Изменить
+                            </span>
+                        </Button>
+                    }
                 />
-                <p>Возврат до {options?.pickup.returnTime ?? '18:00'}</p>
             </section>
             <section className={styles.panel}>
                 <h2>Снаряжение</h2>

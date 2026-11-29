@@ -24,6 +24,7 @@ export function parseStoredCart(value: unknown): CartData | null {
   const result = storedCart.safeParse(value);
   return result.success ? result.data : null;
 }
+
 type CartState = CartData & {
   add: (productId: string, period: DateRange) => boolean;
   setPeriod: (period: DateRange) => void;

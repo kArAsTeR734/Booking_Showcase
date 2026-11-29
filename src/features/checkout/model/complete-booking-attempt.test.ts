@@ -24,7 +24,7 @@ const booking: Booking = {
     items: [],
     period: attempt.body.period,
     contacts: attempt.body.contacts,
-    pickup: { address: 'ул. Лесная, 18', pickupTime: '10:00', returnTime: '18:00' },
+    pickup: { address: 'ул. Лесная, 18', pickupTime: '10:00' },
     services: [],
     totals: { days: 3, rental: 0, deposit: 0, services: 0, total: 0 },
 };
