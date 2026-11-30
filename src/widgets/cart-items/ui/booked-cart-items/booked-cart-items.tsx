@@ -1,15 +1,10 @@
 import type { Booking } from '@/entities/booking';
 import { CartItem } from '@/entities/cart';
 import { categories, type Category } from '@/entities/catalog';
+import { rentalServiceIdSchema, rentalServiceNames } from '@/shared/contracts';
 import { rubles } from '@/shared/lib';
 import { PriceBreakdownRow } from '@/shared/ui';
 import { RentalOrderSections } from '../rental-order-sections/rental-order-sections';
-
-const serviceNames = {
-    insurance: 'Страховка',
-    cleaning: 'Финальная чистка',
-} as const;
-const serviceIds = ['insurance', 'cleaning'] as const;
 
 export function BookedCartItems({
     items,
@@ -20,12 +15,12 @@ export function BookedCartItems({
         <RentalOrderSections
             services={
                 <dl>
-                    {serviceIds.map((id) => {
+                    {rentalServiceIdSchema.options.map((id) => {
                         const service = services.find((entry) => entry.id === id);
                         return (
                             <PriceBreakdownRow
                                 key={id}
-                                label={service?.name ?? serviceNames[id]}
+                                label={service?.name ?? rentalServiceNames[id]}
                                 value={
                                     service ? `Включена · ${rubles(service.price)}` : 'Не включена'
                                 }

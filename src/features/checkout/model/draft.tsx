@@ -1,10 +1,10 @@
 'use client';
 import { createContext, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
+import type { RentalContact } from '@/shared/contracts';
 
-type Draft = { name: string; phone: string };
 type DraftContext = {
-    draft: Draft;
-    setDraft: (draft: Draft) => void;
+    draft: RentalContact;
+    setDraft: (draft: RentalContact) => void;
     unavailable: string[];
     setUnavailable: (ids: string[]) => void;
     isPending: boolean;
@@ -13,7 +13,7 @@ type DraftContext = {
 };
 const Context = createContext<DraftContext | null>(null);
 export function CheckoutDraftProvider({ children }: { children: ReactNode }) {
-    const [draft, setDraft] = useState<Draft>({ name: '', phone: '' });
+    const [draft, setDraft] = useState<RentalContact>({ name: '', phone: '' });
     const [unavailable, setUnavailable] = useState<string[]>([]);
     const [isPending, setPending] = useState(false);
     const busyRef = useRef(false);

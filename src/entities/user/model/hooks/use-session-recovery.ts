@@ -1,8 +1,7 @@
 'use client';
 
 import { requestMock } from '@/shared/api';
-import type { Session } from '../store/sessionStore';
-import { sessionSchema } from '../types/session-schema';
+import { sessionSchema, type Session } from '../types/session-schema';
 import { withSessionRecovery } from '../utils/with-session-recovery';
 import { useSessionStoreApi } from './use-session-store';
 

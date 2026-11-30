@@ -4,8 +4,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { MockApiError, requestMock } from '@/shared/api';
 import { SessionContent } from '../../ui/session-content/session-content';
 import { SessionContext } from '../context/session-context';
-import { sessionSchema } from '../types/session-schema';
-import { createSessionStore, type Session } from '../store/sessionStore';
+import { sessionSchema, type Session } from '../types/session-schema';
+import { createSessionStore } from '../store/sessionStore';
 import { getSessionToken, removeSessionToken } from '../utils/session-token';
 
 export function UserSessionProvider({

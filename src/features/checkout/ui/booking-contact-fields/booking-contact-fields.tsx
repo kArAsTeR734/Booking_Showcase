@@ -1,15 +1,15 @@
 'use client';
+import type { RentalContact } from '@/shared/contracts';
 import { TextField } from '@/shared/ui';
 import type { UseFormRegister, FieldErrors } from 'react-hook-form';
 
-type Values = { name: string; phone: string };
 export function BookingContactFields({
     register,
     errors,
     disabled,
 }: {
-    register: UseFormRegister<Values>;
-    errors: FieldErrors<Values>;
+    register: UseFormRegister<RentalContact>;
+    errors: FieldErrors<RentalContact>;
     disabled: boolean;
 }) {
     return (

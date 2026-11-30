@@ -6,31 +6,32 @@ import type {
     CheckoutOptions,
 } from '@/entities/booking';
 import { calculateCart } from '@/entities/cart/index.server';
+import type { User } from '@/entities/user';
+import {
+    rentalItemSelectionSchema,
+    rentalPeriodSchema,
+    rentalServiceIdSchema,
+    rentalServiceNames,
+    type RentalServiceId,
+} from '@/shared/contracts';
 import { calendarDate } from '@/shared/lib';
 import { getProduct, listProducts } from './catalog';
 
 type RouteContext = { params: Promise<{ path: string[] }> };
+const servicePrices = { insurance: 390, cleaning: 250 } satisfies Record<RentalServiceId, number>;
 const options = {
     pickup: { address: 'ул. Лесная, 18', pickupTime: '10:00' },
-    services: [
-        { id: 'insurance', name: 'Страховка', price: 390 },
-        { id: 'cleaning', name: 'Финальная чистка', price: 250 },
-    ],
+    services: rentalServiceIdSchema.options.map((id) => ({
+        id,
+        name: rentalServiceNames[id],
+        price: servicePrices[id],
+    })),
 } satisfies CheckoutOptions;
 const pickupTimeZone = 'Europe/Volgograd';
 const bookingInput = z
     .object({
-        items: z
-            .array(
-                z.object({
-                    productId: z.string().min(1),
-                    quantity: z.number().int().positive().safe(),
-                }),
-            )
-            .min(1),
-        period: z
-            .object({ start: z.iso.date(), end: z.iso.date() })
-            .refine(({ start, end }) => start < end),
+        items: z.array(rentalItemSelectionSchema).min(1),
+        period: rentalPeriodSchema,
         contacts: z.object({
             name: z.string().trim().min(1),
             phone: z
@@ -42,11 +43,10 @@ const bookingInput = z
                 }),
         }),
         serviceIds: z
-            .array(z.enum(['insurance', 'cleaning']))
+            .array(rentalServiceIdSchema)
             .refine((ids) => new Set(ids).size === ids.length),
     })
     .refine(({ items }) => new Set(items.map((item) => item.productId)).size === items.length);
-type User = { id: string; name: string; surname: string; email: string };
 type StoredBooking = Booking &
     (
         | { status: 'pending-payment'; historyStatus?: never }

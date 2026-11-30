@@ -1,14 +1,10 @@
 import { z } from 'zod';
+import { catalogProductSchema } from '@/shared/contracts';
 
-export const productDetailSchema = z.object({
-    id: z.string().min(1),
-    name: z.string().min(1),
-    category: z.enum(['tents', 'sup', 'gear']),
-    details: z.string(),
-    dailyRate: z.number().nonnegative(),
-    deposit: z.number().nonnegative(),
-    available: z.boolean(),
-    imageSrc: z.string().min(1),
+export const productDetailSchema = catalogProductSchema.extend({
+    id: catalogProductSchema.shape.id.min(1),
+    name: catalogProductSchema.shape.name.min(1),
+    imageSrc: catalogProductSchema.shape.imageSrc.min(1),
     characteristics: z.array(z.object({ label: z.string().min(1), value: z.string().min(1) })),
     pickupAddress: z.string().min(1),
 });

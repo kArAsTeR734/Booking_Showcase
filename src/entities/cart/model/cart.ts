@@ -1,18 +1,19 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import {
+    dateRangeSchema,
+    rentalItemSelectionSchema,
+    rentalServiceIdSchema,
+    type RentalServiceId,
+} from '@/shared/contracts';
 import { periodDays, type DateRange } from '@/shared/lib';
 
 const storedCart = z
     .object({
-        period: z.object({ start: z.iso.date(), end: z.iso.date() }).nullable(),
-        items: z.array(
-            z.object({
-                productId: z.string().min(1),
-                quantity: z.number().int().positive().safe(),
-            }),
-        ),
-        serviceIds: z.array(z.enum(['insurance', 'cleaning'])).default([]),
+        period: dateRangeSchema.nullable(),
+        items: z.array(rentalItemSelectionSchema),
+        serviceIds: z.array(rentalServiceIdSchema).default([]),
     })
     .refine(({ period, items }) =>
         period
@@ -33,7 +34,7 @@ type CartState = CartData & {
     setPeriod: (period: DateRange) => void;
     setQuantity: (productId: string, quantity: number) => void;
     remove: (productId: string) => void;
-    setService: (id: 'insurance' | 'cleaning', selected: boolean) => void;
+    setService: (id: RentalServiceId, selected: boolean) => void;
     clear: () => void;
 };
 

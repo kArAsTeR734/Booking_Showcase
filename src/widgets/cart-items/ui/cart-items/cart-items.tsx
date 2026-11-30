@@ -4,6 +4,7 @@ import { CartItem } from '@/entities/cart';
 import { categories } from '@/entities/catalog';
 import type { ProductDetail } from '@/entities/product';
 import type { CheckoutOptions } from '@/entities/booking';
+import type { RentalServiceId } from '@/shared/contracts';
 import { periodDays, periodLabels, rubles, type DateRange } from '@/shared/lib';
 import { Button, DateRangePicker, OptionCheckbox, QuantityStepper } from '@/shared/ui';
 import { RentalOrderSections } from '../rental-order-sections/rental-order-sections';
@@ -30,12 +31,12 @@ export function CartItems({
     period: DateRange;
     lines: Line[];
     options?: CheckoutOptions;
-    serviceIds: ('insurance' | 'cleaning')[];
+    serviceIds: RentalServiceId[];
     disabled: boolean;
     onPeriod: (value: DateRange) => void;
     onQuantity: (id: string, quantity: number) => void;
     onRemove: (id: string) => void;
-    onService: (id: 'insurance' | 'cleaning', selected: boolean) => void;
+    onService: (id: RentalServiceId, selected: boolean) => void;
 }) {
     const { range, duration } = periodLabels(period);
     const days = periodDays(period);

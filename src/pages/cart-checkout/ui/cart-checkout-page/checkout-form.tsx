@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import type { BookingInput, CheckoutOptions } from '@/entities/booking';
 import { useSessionStore } from '@/entities/user';
 import { ROUTES } from '@/shared/const';
+import type { RentalAmounts } from '@/shared/contracts';
 import { formatDateRange, rubles } from '@/shared/lib';
 import { Button, PriceBreakdownRow } from '@/shared/ui';
 import {
@@ -27,7 +28,7 @@ export function CheckoutForm({
     quote,
 }: {
     body: Omit<BookingInput, 'contacts'>;
-    totals: { rental: number; deposit: number; services: number; total: number };
+    totals: RentalAmounts;
     available: boolean;
     checkout: ReturnType<typeof useBookingCheckout>;
     pickup: CheckoutOptions['pickup'];

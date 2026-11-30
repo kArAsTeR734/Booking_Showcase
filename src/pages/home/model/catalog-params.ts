@@ -6,10 +6,11 @@ import {
     type Sort,
 } from '@/entities/catalog';
 import type { DateRange } from '@/shared/lib';
+import type { RouteSearchParams } from '@/shared/routing';
 import { parsePeriod, readParam, safePeriod } from '@/entities/rental-period';
 export { safePeriod };
 
-export type CatalogSearchParams = Record<string, string | string[] | undefined>;
+export type CatalogSearchParams = RouteSearchParams;
 
 export function correctedPage(requested: string) {
     return `Параметр page=${requested} заменён на безопасное значение 1. Даты и корректные фильтры сохранены в ссылке.`;
