@@ -4,13 +4,19 @@ export type PricedCartItem = { dailyRate: number; deposit: number; quantity: num
 export type PricedService = { price: number };
 
 export function calculateCart(
-  period: DateRange,
-  items: PricedCartItem[],
-  services: PricedService[],
+    period: DateRange,
+    items: PricedCartItem[],
+    services: PricedService[],
 ) {
-  const days = periodDays(period);
-  const rental = items.reduce((sum, item) => sum + item.dailyRate * days * item.quantity, 0);
-  const deposit = items.reduce((sum, item) => sum + item.deposit * item.quantity, 0);
-  const serviceTotal = services.reduce((sum, service) => sum + service.price, 0);
-  return { days, rental, deposit, services: serviceTotal, total: rental + deposit + serviceTotal };
+    const days = periodDays(period);
+    const rental = items.reduce((sum, item) => sum + item.dailyRate * days * item.quantity, 0);
+    const deposit = items.reduce((sum, item) => sum + item.deposit * item.quantity, 0);
+    const serviceTotal = services.reduce((sum, service) => sum + service.price, 0);
+    return {
+        days,
+        rental,
+        deposit,
+        services: serviceTotal,
+        total: rental + deposit + serviceTotal,
+    };
 }

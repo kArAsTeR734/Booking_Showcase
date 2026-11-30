@@ -2,15 +2,15 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { StatusBadge } from './status-badge';
 
 const meta = {
-  title: 'Shared UI/StatusBadge',
-  component: StatusBadge,
-  args: { children: 'Подтверждено' },
-  argTypes: {
-    variant: {
-      control: 'inline-radio',
-      options: ['success', 'available'],
+    title: 'Shared UI/StatusBadge',
+    component: StatusBadge,
+    args: { children: 'Подтверждено' },
+    argTypes: {
+        variant: {
+            control: 'inline-radio',
+            options: ['success', 'available'],
+        },
     },
-  },
 } satisfies Meta<typeof StatusBadge>;
 
 export default meta;

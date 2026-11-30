@@ -1,7 +1,6 @@
 'use client';
 
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -14,8 +13,8 @@ import { MockApiError } from '@/shared/api';
 import { periodLabels, rubles } from '@/shared/lib';
 import { Button, PriceBreakdownRow } from '@/shared/ui';
 import { CartItems } from '@/widgets/cart-items';
-import { CheckoutHeader, RentalMobileNavigation } from '@/widgets/navigation';
-import { readAttempt, useBookingCheckout } from '@/features/checkout';
+import { CheckoutHeader, CheckoutProgress, RentalMobileNavigation } from '@/widgets/navigation';
+import { PendingCheckout, useBookingCheckout } from '@/features/checkout';
 import { CheckoutForm } from './checkout-form';
 import styles from './cart-checkout-page.module.css';
 
@@ -31,20 +30,20 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
     const sessionStatus = useSessionStore((state) => state.status);
     const router = useRouter();
     const checkout = useBookingCheckout(hydrated);
+    const pendingAttempt = checkout.attempt;
     useEffect(() => {
         if (!useCart.persist.hasHydrated()) void useCart.persist.rehydrate();
     }, []);
     useEffect(() => {
-        const attempt = readAttempt();
         if (
             hydrated &&
             sessionStatus !== 'checking' &&
             !cart.items.length &&
             step === 'checkout' &&
-            !(attempt?.paid && attempt.owner === session?.user.id)
+            !pendingAttempt
         )
             router.replace(ROUTES.cart);
-    }, [hydrated, cart.items.length, step, router, session, sessionStatus]);
+    }, [hydrated, cart.items.length, step, router, pendingAttempt, sessionStatus]);
     const products = useQueries({
         queries: cart.items.map(({ productId }) => ({
             queryKey: ['product', productId],
@@ -73,7 +72,7 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
                 query.isError &&
                 !(query.error instanceof MockApiError && query.error.status === 404),
         ) || options.isError;
-    const lines = cart.items.map((item, index) => ({
+    const cartItemRows = cart.items.map((item, index) => ({
         ...item,
         product: products[index]?.data,
         loading: products[index]?.isPending ?? true,
@@ -83,7 +82,7 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
             (products[index]?.error instanceof MockApiError &&
                 products[index].error.status === 404),
     }));
-    const allProducts = lines.flatMap(({ product, quantity }) =>
+    const allProducts = cartItemRows.flatMap(({ product, quantity }) =>
         product ? [{ ...product, quantity }] : [],
     );
     const selectedServices =
@@ -92,7 +91,9 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
         cart.period && options.data && allProducts.length === cart.items.length
             ? calculateCart(cart.period, allProducts, selectedServices)
             : null;
-    const count = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+    const displayedItems = pendingAttempt?.body.items ?? cart.items;
+    const displayedPeriod = pendingAttempt?.body.period ?? cart.period;
+    const count = displayedItems.reduce((sum, item) => sum + item.quantity, 0);
     const retry = () => {
         products.forEach((query) => {
             if (query.isError) void query.refetch();
@@ -119,44 +120,46 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
                     <div>
                         <p className={styles.eyebrow}>Единые даты для всей корзины</p>
                         <h1>{step === 'checkout' ? 'Оформление' : 'Корзина и бронирование'}</h1>
-                        {hydrated && cart.period && cart.items.length ? (
+                        {hydrated && displayedPeriod && displayedItems.length ? (
                             <p className={styles.orderSummary}>
-                                {count} ед. · {periodLabels(cart.period).range}
-                                {options.data ? ` · пункт ${options.data.pickup.address}` : ''}
+                                {count} ед. · {periodLabels(displayedPeriod).range}
+                                {!pendingAttempt && options.data
+                                    ? ` · пункт ${options.data.pickup.address}`
+                                    : ''}
                             </p>
                         ) : null}
                     </div>
-                    {hydrated && cart.period && cart.items.length ? (
-                        <ol className={styles.steps} aria-label="Этапы бронирования">
-                            <li
-                                className={styles.step}
-                                aria-current={step === 'cart' ? 'step' : undefined}
-                            >
-                                1&nbsp; Корзина
-                            </li>
-                            <li className={styles.separator} aria-hidden>
-                                <ChevronRight size={16} />
-                            </li>
-                            <li
-                                className={styles.step}
-                                aria-current={step === 'checkout' ? 'step' : undefined}
-                            >
-                                2&nbsp; Контакты
-                            </li>
-                            <li className={styles.separator} aria-hidden>
-                                <ChevronRight size={16} />
-                            </li>
-                            <li className={styles.lastStep}>3 · Подтверждение</li>
-                        </ol>
+                    {hydrated && displayedPeriod && displayedItems.length ? (
+                        <CheckoutProgress current={step} />
                     ) : null}
                 </header>
                 {!hydrated ? (
                     <p role="status">Восстанавливаем корзину…</p>
+                ) : pendingAttempt ? (
+                    pendingAttempt.paid ? (
+                        <p role="status">Открываем подтверждённую бронь…</p>
+                    ) : (
+                        <PendingCheckout
+                            attempt={pendingAttempt}
+                            isPending={checkout.isPending}
+                            message={checkout.message}
+                            onRetry={() => checkout.submit(pendingAttempt.body)}
+                        />
+                    )
                 ) : !cart.period || !cart.items.length ? (
                     <section className={styles.panel}>
                         <h2>Корзина пуста</h2>
                         <p>Выберите снаряжение в каталоге.</p>
                         <Link href={ROUTES.catalog}>В каталог</Link>
+                        {!session && (
+                            <p>
+                                <Link
+                                    href={`${ROUTES.auth}?returnTo=${encodeURIComponent(ROUTES.checkout)}`}
+                                >
+                                    Войти для восстановления бронирования
+                                </Link>
+                            </p>
+                        )}
                     </section>
                 ) : (
                     <>
@@ -171,7 +174,7 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
                             <div className={step === 'checkout' ? styles.cartOnCheckout : ''}>
                                 <CartItems
                                     period={cart.period}
-                                    lines={lines}
+                                    lines={cartItemRows}
                                     options={options.data}
                                     serviceIds={cart.serviceIds}
                                     disabled={checkout.isPending}
@@ -216,7 +219,6 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
                             </div>
                             {totals && options.data ? (
                                 <div className={step === 'cart' ? styles.contactsOnCart : ''}>
-                                    <p className={styles.mobileStep}>Шаг 2 из 3</p>
                                     <CheckoutForm
                                         body={{
                                             items: cart.items,
@@ -228,10 +230,19 @@ export function CartCheckoutPage({ step }: { step: 'cart' | 'checkout' }) {
                                             !pending &&
                                             !hasError &&
                                             allProducts.length === cart.items.length &&
-                                            !lines.some((line) => line.unavailable)
+                                            !cartItemRows.some((line) => line.unavailable)
                                         }
                                         checkout={checkout}
                                         pickup={options.data.pickup}
+                                        quote={{
+                                            items: allProducts.map(({ id, name, quantity }) => ({
+                                                productId: id,
+                                                name,
+                                                quantity,
+                                            })),
+                                            services: selectedServices,
+                                            totals,
+                                        }}
                                     />
                                 </div>
                             ) : null}

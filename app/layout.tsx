@@ -6,15 +6,15 @@ import '@fontsource-variable/source-sans-3';
 import '@/app/styles/globals.css';
 
 export const metadata: Metadata = {
-  title: 'Витрина бронирования проката',
+    title: 'Витрина бронирования проката',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return (
-    <html lang="ru">
-      <body>
-        <AppProviders>{children}</AppProviders>
-      </body>
-    </html>
-  );
+    return (
+        <html lang="ru">
+            <body>
+                <AppProviders>{children}</AppProviders>
+            </body>
+        </html>
+    );
 }

@@ -1,4 +1,4 @@
 import { CartCheckoutPage } from '@/pages/cart-checkout';
 export default function Page() {
-  return <CartCheckoutPage step="cart" />;
+    return <CartCheckoutPage step="cart" />;
 }

@@ -17,7 +17,7 @@ import { readAttempt, removeAttempt } from '@/features/checkout';
 import { ROUTES } from '@/shared/const';
 import { periodLabels, rubles } from '@/shared/lib';
 import { Button, StatusBadge } from '@/shared/ui';
-import { CheckoutHeader } from '@/widgets/navigation';
+import { CheckoutHeader, CheckoutProgress } from '@/widgets/navigation';
 import styles from './booking-success-page.module.css';
 
 export function BookingSuccessPage({ id }: { id: string }) {
@@ -34,15 +34,19 @@ export function BookingSuccessPage({ id }: { id: string }) {
     }, [refetch]);
     useSessionRecovery(query.error, ROUTES.bookingSuccess(id));
     useEffect(() => {
-        const attempt = readAttempt();
+        if (!session) return;
+        const attempt = readAttempt(session.user.id);
         if (session && attempt?.owner === session.user.id && attempt.id === id && attempt.paid)
-            removeAttempt();
+            removeAttempt(session.user.id, attempt.key);
     }, [id, session]);
     const booking = query.data;
     return (
         <>
             <CheckoutHeader />
             <main className={styles.page}>
+                <div className={styles.mobileProgress}>
+                    <CheckoutProgress current="success" />
+                </div>
                 {query.isPending ? (
                     <p role="status">Загружаем бронирование…</p>
                 ) : query.isError ? (

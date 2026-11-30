@@ -2,10 +2,10 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { BookingInput } from '@/entities/booking';
 import { useCart } from '@/entities/cart';
-import { useSessionStore, sessionSchema, saveSessionToken } from '@/entities/user';
+import { useSessionStore, useSessionStoreApi, sessionSchema } from '@/entities/user';
 import { MockApiError, requestMock } from '@/shared/api';
 import { ROUTES } from '@/shared/const';
 import {
@@ -15,19 +15,23 @@ import {
     removeAttempt,
     subscribeAttempt,
     type Attempt,
+    type CheckoutQuote,
 } from './attempt';
 import { bookingFieldErrors } from './booking-field-errors';
-import { completeBookingAttempt } from './complete-booking-attempt';
+import { CheckoutSessionChangedError, completeBookingAttempt } from './complete-booking-attempt';
 import { useCheckoutDraft } from './draft';
 
 export function useBookingCheckout(hydrated: boolean) {
     const session = useSessionStore((state) => state.session);
-    const setSession = useSessionStore((state) => state.setSession);
-    const logout = useSessionStore((state) => state.logout);
+    const sessionStore = useSessionStoreApi();
+    const setSessionIfCurrent = useSessionStore((state) => state.setSessionIfCurrent);
+    const logoutIfCurrent = useSessionStore((state) => state.logoutIfCurrent);
     const queryClient = useQueryClient();
     const router = useRouter();
     const { busyRef, isPending, setPending, unavailable, setUnavailable } = useCheckoutDraft();
-    const snapshot = useSyncExternalStore(subscribeAttempt, getAttemptSnapshot, () => null);
+    const owner = session?.user.id;
+    const getSnapshot = useCallback(() => getAttemptSnapshot(owner), [owner]);
+    const snapshot = useSyncExternalStore(subscribeAttempt, getSnapshot, () => null);
     const storedAttempt = useMemo(() => parseAttempt(snapshot), [snapshot]);
     const attempt = storedAttempt?.owner === session?.user.id ? storedAttempt : null;
     const [message, setMessage] = useState('');
@@ -48,12 +52,12 @@ export function useBookingCheckout(hydrated: boolean) {
                 headers: { Authorization: `Bearer ${currentSession.token}` },
             });
             const renewed = sessionSchema.parse(await response.json());
-            saveSessionToken(renewed.token);
-            setSession(renewed);
+            if (!setSessionIfCurrent(currentSession, renewed)) return;
             setMessage('Сессия восстановлена. Повторите подтверждение.');
         } catch (error) {
+            if (sessionStore.getState().session !== currentSession) return;
             if (error instanceof MockApiError && error.status === 401) {
-                logout();
+                if (!logoutIfCurrent(currentSession)) return;
                 queryClient.removeQueries({ queryKey: ['bookings', currentSession.user.id] });
                 router.replace(`${ROUTES.auth}?returnTo=${encodeURIComponent(ROUTES.checkout)}`);
                 return;
@@ -62,7 +66,16 @@ export function useBookingCheckout(hydrated: boolean) {
         }
     }
 
-    async function handleSubmitError(error: unknown, currentSession: NonNullable<typeof session>) {
+    async function handleSubmitError(
+        error: unknown,
+        currentSession: NonNullable<typeof session>,
+        attemptKey: string,
+    ) {
+        if (
+            sessionStore.getState().session !== currentSession ||
+            error instanceof CheckoutSessionChangedError
+        )
+            return;
         if (error instanceof MockApiError && error.status === 401) {
             await handleExpiredSession(currentSession);
             return;
@@ -72,12 +85,12 @@ export function useBookingCheckout(hydrated: boolean) {
             setUnavailable(
                 Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [],
             );
-            removeAttempt();
+            removeAttempt(currentSession.user.id, attemptKey);
             setMessage('Некоторые товары недоступны. Измените состав заказа.');
             return;
         }
         if (error instanceof MockApiError && error.code === 'INVALID_BOOKING') {
-            removeAttempt();
+            removeAttempt(currentSession.user.id, attemptKey);
             setFieldErrors(bookingFieldErrors(error.details?.fields));
             setMessage('Проверьте даты, товары и контактные данные.');
             return;
@@ -93,7 +106,7 @@ export function useBookingCheckout(hydrated: boolean) {
         setMessage('Результат запроса пока неизвестен. Повторите действие для этой же попытки.');
     }
 
-    async function submit(body: BookingInput) {
+    async function submit(body: BookingInput, quote?: CheckoutQuote) {
         if (!session || busyRef.current) return;
         busyRef.current = true;
         setPending(true);
@@ -103,15 +116,25 @@ export function useBookingCheckout(hydrated: boolean) {
             owner: session.user.id,
             key: crypto.randomUUID(),
             body,
+            quote,
             paid: false,
         };
 
         try {
-            const paidAttempt = await completeBookingAttempt(session.token, currentAttempt);
-            if (matchesCart(paidAttempt, useCart.getState())) useCart.getState().clear();
-            router.replace(ROUTES.bookingSuccess(paidAttempt.id));
+            const result = await completeBookingAttempt(
+                session.token,
+                currentAttempt,
+                () => sessionStore.getState().session === session,
+            );
+            if (sessionStore.getState().session !== session) return;
+            if (result.status === 'review') {
+                setMessage('Проверьте сохранённые данные и сумму перед оплатой.');
+                return;
+            }
+            if (matchesCart(result.attempt, useCart.getState())) useCart.getState().clear();
+            router.replace(ROUTES.bookingSuccess(result.attempt.id));
         } catch (error) {
-            await handleSubmitError(error, session);
+            await handleSubmitError(error, session, currentAttempt.key);
         } finally {
             busyRef.current = false;
             setPending(false);

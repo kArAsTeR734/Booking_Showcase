@@ -1,13 +1,13 @@
 const tokenKey = 'rental-session-token';
 
 export function getSessionToken() {
-  return sessionStorage.getItem(tokenKey);
+    return sessionStorage.getItem(tokenKey);
 }
 
 export function saveSessionToken(token: string) {
-  sessionStorage.setItem(tokenKey, token);
+    sessionStorage.setItem(tokenKey, token);
 }
 
 export function removeSessionToken() {
-  sessionStorage.removeItem(tokenKey);
+    sessionStorage.removeItem(tokenKey);
 }

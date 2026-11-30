@@ -13,6 +13,7 @@ import {
     contactSchema,
     useBookingCheckout,
     useCheckoutDraft,
+    type CheckoutQuote,
 } from '@/features/checkout';
 import Link from 'next/link';
 import styles from './cart-checkout-page.module.css';
@@ -23,12 +24,14 @@ export function CheckoutForm({
     available,
     checkout,
     pickup,
+    quote,
 }: {
     body: Omit<BookingInput, 'contacts'>;
     totals: { rental: number; deposit: number; services: number; total: number };
     available: boolean;
     checkout: ReturnType<typeof useBookingCheckout>;
     pickup: CheckoutOptions['pickup'];
+    quote: CheckoutQuote;
 }) {
     const session = useSessionStore((state) => state.session);
     const status = useSessionStore((state) => state.status);
@@ -87,7 +90,7 @@ export function CheckoutForm({
                         id="checkout-form"
                         className={styles.panel}
                         onSubmit={handleSubmit((contacts) =>
-                            checkout.submit({ ...body, contacts }),
+                            checkout.submit({ ...body, contacts }, quote),
                         )}
                         noValidate
                     >
@@ -95,7 +98,7 @@ export function CheckoutForm({
                         <BookingContactFields
                             register={register}
                             errors={errors}
-                            disabled={checkout.isPending || Boolean(checkout.attempt)}
+                            disabled={checkout.isPending}
                         />
                     </form>
                 </>
@@ -127,27 +130,13 @@ export function CheckoutForm({
                     <PriceBreakdownRow label="Итого" value={rubles(totals.total)} />
                 </dl>
                 {session ? (
-                    checkout.attempt ? (
-                        <Button
-                            type="button"
-                            disabled={checkout.isPending}
-                            onClick={() => checkout.submit(checkout.attempt!.body)}
-                        >
-                            {checkout.isPending
-                                ? 'Оформляем…'
-                                : checkout.attempt.id
-                                  ? 'Повторить оплату'
-                                  : 'Повторить подтверждение'}
-                        </Button>
-                    ) : (
-                        <Button
-                            type="submit"
-                            form="checkout-form"
-                            disabled={checkout.isPending || !available}
-                        >
-                            {checkout.isPending ? 'Оформляем…' : 'Подтвердить бронирование'}
-                        </Button>
-                    )
+                    <Button
+                        type="submit"
+                        form="checkout-form"
+                        disabled={checkout.isPending || !available}
+                    >
+                        {checkout.isPending ? 'Оформляем…' : 'Подтвердить бронирование'}
+                    </Button>
                 ) : null}
                 {checkout.message && <p role="alert">{checkout.message}</p>}
                 <p>Безопасный повтор не создаст вторую бронь.</p>

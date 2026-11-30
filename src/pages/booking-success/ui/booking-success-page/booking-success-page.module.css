@@ -3,6 +3,9 @@
     padding: 40px 24px 80px;
     margin: 0 auto;
 }
+.mobileProgress {
+    display: none;
+}
 .intro {
     text-align: center;
     margin-bottom: 24px;
@@ -123,6 +126,10 @@
     margin-top: 24px;
 }
 @media (max-width: 820px) {
+    .mobileProgress {
+        display: block;
+        margin-bottom: 20px;
+    }
     .page {
         padding: 28px 18px 60px;
     }
