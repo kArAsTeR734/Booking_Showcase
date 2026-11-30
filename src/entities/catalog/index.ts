@@ -1,11 +1,11 @@
 export {
-  categories,
-  categoryKeys,
-  productQuery,
-  type Category,
-  type CatalogQuery,
-  type Filters,
-  type Sort,
+    categories,
+    categoryKeys,
+    productQuery,
+    type Category,
+    type CatalogQuery,
+    type Filters,
+    type Sort,
 } from './model/catalog-query';
 export { catalogHref, resetFilters, type CatalogParams } from './model/catalog-url';
 export { validatePrices } from './model/validate-prices';

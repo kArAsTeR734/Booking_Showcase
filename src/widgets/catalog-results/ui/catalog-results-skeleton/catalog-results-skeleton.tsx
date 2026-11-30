@@ -3,11 +3,11 @@ import productGrid from '../catalog-results/catalog-product-grid/catalog-product
 import styles from './catalog-results-skeleton.module.css';
 
 export function CatalogResultsSkeleton() {
-  return (
-    <div className={`${productGrid.grid} ${styles.skeletons}`}>
-      <ProductCardSkeleton catalog />
-      <ProductCardSkeleton catalog />
-      <ProductCardSkeleton catalog />
-    </div>
-  );
+    return (
+        <div className={`${productGrid.grid} ${styles.skeletons}`}>
+            <ProductCardSkeleton catalog />
+            <ProductCardSkeleton catalog />
+            <ProductCardSkeleton catalog />
+        </div>
+    );
 }

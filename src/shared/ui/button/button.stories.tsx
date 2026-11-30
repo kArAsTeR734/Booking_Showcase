@@ -5,19 +5,19 @@ import { fn } from 'storybook/test';
 import { Button } from './button';
 
 const meta = {
-  title: 'Shared UI/Button',
-  component: Button,
-  args: {
-    children: 'Проверить даты',
-    onClick: fn(),
-  },
-  argTypes: {
-    asChild: { control: false },
-    variant: {
-      control: 'select',
-      options: ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'],
+    title: 'Shared UI/Button',
+    component: Button,
+    args: {
+        children: 'Проверить даты',
+        onClick: fn(),
     },
-  },
+    argTypes: {
+        asChild: { control: false },
+        variant: {
+            control: 'select',
+            options: ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link'],
+        },
+    },
 } satisfies Meta<typeof Button>;
 
 export default meta;
@@ -32,28 +32,28 @@ export const Link: Story = { args: { variant: 'link', children: 'Подробн�
 export const Disabled: Story = { args: { disabled: true } };
 
 export const WithIcon: Story = {
-  render: ({ children, ...args }) => (
-    <Button {...args}>
-      <CalendarCheck aria-hidden />
-      {children}
-    </Button>
-  ),
+    render: ({ children, ...args }) => (
+        <Button {...args}>
+            <CalendarCheck aria-hidden />
+            {children}
+        </Button>
+    ),
 };
 
 export const IconOnly: Story = {
-  args: { 'aria-label': 'Корзина', size: 'icon', variant: 'secondary' },
-  render: (args) => (
-    <Button {...args}>
-      <ShoppingBag aria-hidden />
-    </Button>
-  ),
+    args: { 'aria-label': 'Корзина', size: 'icon', variant: 'secondary' },
+    render: (args) => (
+        <Button {...args}>
+            <ShoppingBag aria-hidden />
+        </Button>
+    ),
 };
 
 export const AsLink: Story = {
-  args: { variant: 'outline', children: 'К каталогу' },
-  render: ({ children, ...args }) => (
-    <Button {...args} asChild>
-      <NextLink href="/">{children}</NextLink>
-    </Button>
-  ),
+    args: { variant: 'outline', children: 'К каталогу' },
+    render: ({ children, ...args }) => (
+        <Button {...args} asChild>
+            <NextLink href="/">{children}</NextLink>
+        </Button>
+    ),
 };

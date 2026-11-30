@@ -3,19 +3,19 @@ import { RouteTransitionProvider } from '@/shared/routing';
 import { CatalogSort } from './catalog-sort';
 
 const meta = {
-  title: 'Features/CatalogSort',
-  component: CatalogSort,
-  parameters: { nextjs: { appDirectory: true } },
-  decorators: [
-    (Story) => (
-      <RouteTransitionProvider>
-        <Story />
-      </RouteTransitionProvider>
-    ),
-  ],
-  args: {
-    params: { dates: { start: '2026-09-14', end: '2026-09-17' }, page: 1 },
-  },
+    title: 'Features/CatalogSort',
+    component: CatalogSort,
+    parameters: { nextjs: { appDirectory: true } },
+    decorators: [
+        (Story) => (
+            <RouteTransitionProvider>
+                <Story />
+            </RouteTransitionProvider>
+        ),
+    ],
+    args: {
+        params: { dates: { start: '2026-09-14', end: '2026-09-17' }, page: 1 },
+    },
 } satisfies Meta<typeof CatalogSort>;
 
 export default meta;

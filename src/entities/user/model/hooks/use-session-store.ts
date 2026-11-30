@@ -6,7 +6,12 @@ import { SessionContext } from '../context/session-context';
 import type { SessionStore } from '../store/sessionStore';
 
 export function useSessionStore<T>(selector: (state: SessionStore) => T): T {
-  const store = useContext(SessionContext);
-  if (!store) throw new Error('UserSessionProvider is missing');
-  return useStore(store, selector);
+    const store = useSessionStoreApi();
+    return useStore(store, selector);
+}
+
+export function useSessionStoreApi() {
+    const store = useContext(SessionContext);
+    if (!store) throw new Error('UserSessionProvider is missing');
+    return store;
 }

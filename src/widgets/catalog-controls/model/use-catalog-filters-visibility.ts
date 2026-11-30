@@ -4,20 +4,20 @@ import { useSyncExternalStore } from 'react';
 const collapsedLayout = '(max-width: 820px)';
 
 function subscribeToViewport(callback: () => void) {
-  const media = window.matchMedia(collapsedLayout);
-  media.addEventListener('change', callback);
-  return () => media.removeEventListener('change', callback);
+    const media = window.matchMedia(collapsedLayout);
+    media.addEventListener('change', callback);
+    return () => media.removeEventListener('change', callback);
 }
 
 function isDesktop() {
-  return !window.matchMedia(collapsedLayout).matches;
+    return !window.matchMedia(collapsedLayout).matches;
 }
 
 function getServerSnapshot() {
-  return false;
+    return false;
 }
 
 export function useCatalogFiltersVisibility(expanded: boolean) {
-  const desktop = useSyncExternalStore(subscribeToViewport, isDesktop, getServerSnapshot);
-  return desktop || expanded;
+    const desktop = useSyncExternalStore(subscribeToViewport, isDesktop, getServerSnapshot);
+    return desktop || expanded;
 }

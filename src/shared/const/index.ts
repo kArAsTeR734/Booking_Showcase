@@ -1,1 +1,1 @@
-export { ROUTES } from './routes';
+export { ROUTES, getSafeReturnTo } from './routes';
