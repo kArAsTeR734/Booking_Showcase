@@ -12,6 +12,7 @@ vi.mock('@/entities/booking', () => ({
 vi.mock('./attempt', () => ({ saveAttempt: vi.fn() }));
 
 const booking: Booking = {
+    createdAt: '2026-09-01T12:00:00Z',
     id: 'booking-id',
     number: 'NR-123',
     status: 'pending-payment',

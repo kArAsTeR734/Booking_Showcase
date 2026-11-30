@@ -1,5 +1,12 @@
 import { z } from 'zod';
+import type {
+    Booking,
+    BookingHistoryItem,
+    BookingHistoryStatus,
+    CheckoutOptions,
+} from '@/entities/booking';
 import { calculateCart } from '@/entities/cart/index.server';
+import { calendarDate } from '@/shared/lib';
 import { getProduct, listProducts } from './catalog';
 
 type RouteContext = { params: Promise<{ path: string[] }> };
@@ -9,7 +16,8 @@ const options = {
         { id: 'insurance', name: 'Страховка', price: 390 },
         { id: 'cleaning', name: 'Финальная чистка', price: 250 },
     ],
-};
+} satisfies CheckoutOptions;
+const pickupTimeZone = 'Europe/Volgograd';
 const bookingInput = z
     .object({
         items: z
@@ -38,34 +46,37 @@ const bookingInput = z
             .refine((ids) => new Set(ids).size === ids.length),
     })
     .refine(({ items }) => new Set(items.map((item) => item.productId)).size === items.length);
-type BookingInput = z.infer<typeof bookingInput>;
 type User = { id: string; name: string; surname: string; email: string };
-type Booking = {
-    id: string;
-    number: string;
-    status: 'pending-payment' | 'paid';
-    items: Array<ReturnType<typeof getProduct> & { quantity: number }>;
-    period: BookingInput['period'];
-    contacts: BookingInput['contacts'];
-    pickup: typeof options.pickup;
-    services: typeof options.services;
-    totals: ReturnType<typeof calculateCart>;
-};
+type StoredBooking = Booking &
+    (
+        | { status: 'pending-payment'; historyStatus?: never }
+        | { status: 'paid'; historyStatus: BookingHistoryStatus }
+    );
 type Account = {
     user: User;
     password: string;
-    bookings: Map<string, { body: string; booking: Booking }>;
+    bookings: Map<string, { body: string; booking: StoredBooking }>;
 };
 const accounts = new Map<string, Account>();
 const sessions = new Map<string, Account>();
+function privateJson(body: unknown, status = 200) {
+    return Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
+}
 function error(status: number, code: string, details: Record<string, unknown> = {}) {
-    return Response.json({ code, ...details }, { status });
+    return privateJson({ code, ...details }, status);
 }
 function getSession(request: Request) {
     const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
     const account = token ? sessions.get(token) : undefined;
     return token && account ? { token, account } : undefined;
 }
+
+function updateHistoryStatus(booking: StoredBooking, today: string) {
+    if (booking.historyStatus === 'confirmed' && booking.period.end < today) {
+        booking.historyStatus = 'completed';
+    }
+}
+
 export async function GET(request: Request, context: RouteContext) {
     const [resource, id, ...rest] = (await context.params).path;
     if (rest.length) return error(404, 'NOT_FOUND');
@@ -82,11 +93,29 @@ export async function GET(request: Request, context: RouteContext) {
         if (!session || request.headers.get('x-mock-scenario') === 'expired-session')
             return error(401, 'SESSION_EXPIRED');
         const bookings = [...session.account.bookings.values()].map(({ booking }) => booking);
+        const today = calendarDate(new Date(), pickupTimeZone);
         if (id) {
             const booking = bookings.find((entry) => entry.id === id);
-            return booking ? Response.json(booking) : error(404, 'NOT_FOUND');
+            if (!booking) return error(404, 'NOT_FOUND');
+            updateHistoryStatus(booking, today);
+            return privateJson(booking);
         }
-        return Response.json({ items: bookings.filter(({ status }) => status === 'paid') });
+        const items: BookingHistoryItem[] = bookings
+            .filter((booking) => booking.status === 'paid')
+            .map((booking) => {
+                updateHistoryStatus(booking, today);
+                const { id, number, createdAt, period, historyStatus, totals, items } = booking;
+                return {
+                    id,
+                    number,
+                    createdAt,
+                    period,
+                    historyStatus,
+                    items: items.map(({ name, imageSrc }) => ({ name, imageSrc })),
+                    totals: { total: totals.total },
+                };
+            });
+        return privateJson({ items });
     }
     return error(404, 'NOT_FOUND');
 }
@@ -112,25 +141,37 @@ export async function POST(request: Request, context: RouteContext) {
         }
         const token = crypto.randomUUID();
         sessions.set(token, account);
-        return Response.json({ token, user: account.user });
+        return privateJson({ token, user: account.user });
     }
     const session = getSession(request);
     if (resource === 'session' && id === 'refresh' && !action)
         return session && request.headers.get('x-mock-scenario') !== 'expired-session'
-            ? Response.json({ token: session.token, user: session.account.user })
+            ? privateJson({ token: session.token, user: session.account.user })
             : error(401, 'SESSION_EXPIRED');
-    if (resource !== 'bookings' || (id && action !== 'payment') || (!id && action))
+    if (
+        resource !== 'bookings' ||
+        (id && action !== 'payment' && action !== 'cancel') ||
+        (!id && action)
+    )
         return error(404, 'NOT_FOUND');
     const scenario = request.headers.get('x-mock-scenario');
     if (!session || scenario === 'expired-session') return error(401, 'SESSION_EXPIRED');
     const bookings = session.account.bookings;
     if (id) {
-        const booking = [...bookings.values()].find((entry) => entry.booking.id === id)?.booking;
-        if (!booking) return error(404, 'NOT_FOUND');
-        if (booking.status === 'pending-payment' && scenario === 'payment-failed')
-            return error(402, 'PAYMENT_FAILED');
-        booking.status = 'paid';
-        return Response.json(booking);
+        const entry = [...bookings.values()].find(({ booking }) => booking.id === id);
+        if (!entry) return error(404, 'NOT_FOUND');
+        const { booking } = entry;
+        if (action === 'cancel') {
+            updateHistoryStatus(booking, calendarDate(new Date(), pickupTimeZone));
+            if (booking.historyStatus === 'cancelled') return privateJson(booking);
+            if (booking.historyStatus !== 'confirmed') return error(409, 'BOOKING_NOT_CANCELLABLE');
+            booking.historyStatus = 'cancelled';
+            return privateJson(booking);
+        }
+        if (booking.status === 'paid') return privateJson(booking);
+        if (scenario === 'payment-failed') return error(402, 'PAYMENT_FAILED');
+        entry.booking = { ...booking, status: 'paid', historyStatus: 'confirmed' };
+        return privateJson(entry.booking);
     }
     const key = request.headers.get('idempotency-key')?.trim();
     if (!key) return error(400, 'IDEMPOTENCY_KEY_REQUIRED');
@@ -142,7 +183,7 @@ export async function POST(request: Request, context: RouteContext) {
     const existing = bookings.get(key);
     if (existing)
         return existing.body === body
-            ? Response.json(existing.booking)
+            ? privateJson(existing.booking)
             : error(409, 'IDEMPOTENCY_KEY_REUSED');
     const unavailableProductIds = parsed.data.items
         .filter(
@@ -158,11 +199,12 @@ export async function POST(request: Request, context: RouteContext) {
         quantity,
     }));
     const services = options.services.filter(({ id: serviceId }) =>
-        parsed.data.serviceIds.includes(serviceId as 'insurance' | 'cleaning'),
+        parsed.data.serviceIds.includes(serviceId),
     );
-    const booking: Booking = {
+    const booking: StoredBooking = {
         id: crypto.randomUUID(),
         number: `NR-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+        createdAt: new Date().toISOString(),
         status: 'pending-payment',
         items,
         period: parsed.data.period,
@@ -172,5 +214,5 @@ export async function POST(request: Request, context: RouteContext) {
         totals: calculateCart(parsed.data.period, items, services),
     };
     bookings.set(key, { body, booking });
-    return Response.json(booking, { status: 201 });
+    return privateJson(booking, 201);
 }

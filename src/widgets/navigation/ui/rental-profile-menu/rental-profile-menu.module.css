@@ -1,0 +1,39 @@
+.trigger.trigger {
+    max-width: min(50vw, 260px);
+    background: var(--design-navigation-control);
+}
+
+.trigger.trigger:hover {
+    background: color-mix(in srgb, var(--design-surface) 16%, transparent);
+}
+
+.name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.menu {
+    z-index: 10;
+    min-width: 144px;
+    padding: var(--space-xs);
+    border: var(--border-width) solid var(--design-border);
+    border-radius: var(--radius-field);
+    background: var(--design-surface);
+    box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: 8px 12px;
+    border-radius: var(--radius-small);
+    color: var(--design-error);
+    cursor: pointer;
+}
+
+.item[data-highlighted] {
+    outline: none;
+    background: var(--design-error-surface);
+}

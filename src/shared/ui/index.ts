@@ -3,6 +3,7 @@ export { DateRangePicker } from './date-range-picker/date-range-picker';
 export { FilterChip } from './filter-chip/filter-chip';
 export { OptionCheckbox } from './option-checkbox/option-checkbox';
 export { PriceBreakdownRow } from './price-breakdown-row/price-breakdown-row';
+export { ProductThumbnail } from './product-thumbnail/product-thumbnail';
 export { QuantityStepper } from './quantity-stepper/quantity-stepper';
 export { SelectField } from './select-field/select-field';
 export { StatePanel } from './state-panel/state-panel';

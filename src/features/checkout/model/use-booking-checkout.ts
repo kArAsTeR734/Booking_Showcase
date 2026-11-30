@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { BookingInput } from '@/entities/booking';
+import { bookingKeys, type BookingInput } from '@/entities/booking';
 import { useCart } from '@/entities/cart';
 import { useSessionStore, useSessionStoreApi, sessionSchema } from '@/entities/user';
 import { MockApiError, requestMock } from '@/shared/api';
@@ -58,7 +58,6 @@ export function useBookingCheckout(hydrated: boolean) {
             if (sessionStore.getState().session !== currentSession) return;
             if (error instanceof MockApiError && error.status === 401) {
                 if (!logoutIfCurrent(currentSession)) return;
-                queryClient.removeQueries({ queryKey: ['bookings', currentSession.user.id] });
                 router.replace(`${ROUTES.auth}?returnTo=${encodeURIComponent(ROUTES.checkout)}`);
                 return;
             }
@@ -132,6 +131,7 @@ export function useBookingCheckout(hydrated: boolean) {
                 return;
             }
             if (matchesCart(result.attempt, useCart.getState())) useCart.getState().clear();
+            void queryClient.invalidateQueries({ queryKey: bookingKeys.list(session.user.id) });
             router.replace(ROUTES.bookingSuccess(result.attempt.id));
         } catch (error) {
             await handleSubmitError(error, session, currentAttempt.key);

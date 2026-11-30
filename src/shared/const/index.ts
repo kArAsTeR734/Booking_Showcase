@@ -1,1 +1,1 @@
-export { ROUTES, getSafeReturnTo } from './routes';
+export { ROUTES, getSafeReturnTo, requiresBookingSession } from './routes';

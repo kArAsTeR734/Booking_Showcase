@@ -1,0 +1,15 @@
+.thumbnail {
+    position: relative;
+    display: grid;
+    width: 104px;
+    height: 88px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--radius-small);
+    background: var(--design-sand);
+    color: var(--design-muted);
+}
+
+.thumbnail img {
+    object-fit: cover;
+}

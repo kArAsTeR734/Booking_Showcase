@@ -26,6 +26,11 @@ export default defineConfig([
         rules: { 'fsd/insignificant-slice': 'off' },
     },
     {
+        // Отмена брони владеет подтверждением и безопасным повтором запроса.
+        files: ['./src/features/cancel-booking/**'],
+        rules: { 'fsd/insignificant-slice': 'off' },
+    },
+    {
         // Действия представлены в нескольких блоках одного экрана, а панель объединяет два действия.
         files: [
             './src/features/filter-catalog/**',

@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { ROUTES } from '@/shared/const';
+import { getSafeReturnTo, requiresBookingSession, ROUTES } from '@/shared/const';
 import { Button } from '@/shared/ui';
 import { useSessionStore } from '../../model/hooks/use-session-store';
 
@@ -24,13 +24,14 @@ export function SessionContent({
         () => true,
         () => false,
     );
-    const requiresSession =
-        hydrated &&
-        (pathname === ROUTES.bookingHistory || /^\/card\/success\/[A-Za-z0-9_-]+$/.test(pathname));
+    const requiresSession = hydrated && requiresBookingSession(pathname);
     const redirecting = requiresSession && status === 'guest';
 
     useEffect(() => {
-        if (redirecting) router.replace(`${ROUTES.auth}?returnTo=${encodeURIComponent(pathname)}`);
+        if (redirecting)
+            router.replace(
+                `${ROUTES.auth}?returnTo=${encodeURIComponent(getSafeReturnTo(pathname))}`,
+            );
     }, [redirecting, router, pathname]);
 
     if (!requiresSession && pathname !== ROUTES.auth) return children;
@@ -45,7 +46,9 @@ export function SessionContent({
                 </div>
             ) : null}
             {redirecting ? <p role="status">Переходим ко входу…</p> : null}
-            {status !== 'checking' && status !== 'error' && !redirecting ? children : null}
+            {status === 'authenticated' || (status === 'guest' && !requiresSession)
+                ? children
+                : null}
         </>
     );
 }

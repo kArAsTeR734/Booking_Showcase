@@ -22,9 +22,13 @@ import styles from './booking-success-page.module.css';
 
 export function BookingSuccessPage({ id }: { id: string }) {
     const session = useSessionStore((state) => state.session);
+    const runWithRecovery = useSessionRecovery();
     const query = useQuery({
         queryKey: bookingKeys.detail(session?.user.id ?? '', id),
-        queryFn: ({ signal }) => getBooking(session!.token, id, signal),
+        queryFn: ({ signal }) => {
+            if (!session) throw new Error('Missing session');
+            return runWithRecovery(session, (token) => getBooking(token, id, signal), { signal });
+        },
         enabled: Boolean(session),
         retry: false,
     });
@@ -32,7 +36,6 @@ export function BookingSuccessPage({ id }: { id: string }) {
     const retry = useCallback(() => {
         void refetch();
     }, [refetch]);
-    useSessionRecovery(query.error, ROUTES.bookingSuccess(id));
     useEffect(() => {
         if (!session) return;
         const attempt = readAttempt(session.user.id);
@@ -47,7 +50,7 @@ export function BookingSuccessPage({ id }: { id: string }) {
                 <div className={styles.mobileProgress}>
                     <CheckoutProgress current="success" />
                 </div>
-                {query.isPending ? (
+                {query.isPending || query.isFetching ? (
                     <p role="status">Загружаем бронирование…</p>
                 ) : query.isError ? (
                     <section className={styles.card}>

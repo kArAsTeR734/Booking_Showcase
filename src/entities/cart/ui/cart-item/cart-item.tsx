@@ -1,5 +1,5 @@
-import Image from 'next/image';
 import type { ReactNode } from 'react';
+import { ProductThumbnail } from '@/shared/ui';
 import styles from './cart-item.module.css';
 
 type CartItemProps = {
@@ -7,7 +7,7 @@ type CartItemProps = {
     category: string;
     details: string;
     total: string;
-    imageSrc: string;
+    imageSrc?: string | null;
     quantityControl: ReactNode;
 };
 
@@ -21,9 +21,7 @@ export function CartItem({
 }: CartItemProps) {
     return (
         <article className={styles.item}>
-            <div className={styles.image}>
-                <Image src={imageSrc} alt="" fill sizes="104px" />
-            </div>
+            <ProductThumbnail src={imageSrc} className={styles.image} sizes="104px" />
             <div className={styles.info}>
                 <p className={styles.category}>{category}</p>
                 <h3 className={styles.name}>{name}</h3>
