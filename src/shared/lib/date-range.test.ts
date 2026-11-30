@@ -3,8 +3,13 @@ import { formatDateRange, isValidDate } from './date-range';
 
 it('проверяет четырёхзначный год и реальные календарные даты', () => {
     expect(isValidDate('2028-02-29')).toBe(true);
+    expect(isValidDate('2026-12-31')).toBe(true);
     expect(isValidDate('2026-02-29')).toBe(false);
     expect(isValidDate('10000-06-09')).toBe(false);
+    expect(isValidDate('22026-12-01')).toBe(false);
+    expect(isValidDate('2026-13-01')).toBe(false);
+    expect(isValidDate('2026-1-01')).toBe(false);
+    expect(isValidDate('')).toBe(false);
 });
 
 describe('formatDateRange', () => {

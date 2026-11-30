@@ -1,12 +1,6 @@
-import type { DateRange } from '@/shared/lib';
+import { isValidDate, type DateRange } from '@/shared/lib';
 
 export type SearchParams = Record<string, string | string[] | undefined>;
-
-function validDate(value: string) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const date = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
 
 export function safePeriod(today: string): DateRange {
     const end = new Date(`${today}T00:00:00Z`);
@@ -29,8 +23,8 @@ export function parsePeriod(
 ) {
     if (start === undefined && end === undefined) return fallback;
 
-    const validStart = start !== undefined && validDate(start);
-    const validEnd = end !== undefined && validDate(end);
+    const validStart = start !== undefined && isValidDate(start);
+    const validEnd = end !== undefined && isValidDate(end);
     if (!validStart)
         notices.push(
             `Дата выдачи отсутствует или указана неверно. Применена дата ${fallback.start}.`,

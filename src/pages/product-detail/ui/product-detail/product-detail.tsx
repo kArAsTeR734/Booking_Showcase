@@ -2,11 +2,13 @@
 
 import { MapPin } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 import { CartCount, rentalCost } from '@/entities/cart';
 import { catalogHref, categories } from '@/entities/catalog';
 import type { ProductDetail as Product } from '@/entities/product';
 import { productHref } from '@/entities/product';
+import { readRentalPeriod } from '@/entities/rental-period';
 import { AddToCart } from '@/features/add-to-cart';
 import { ROUTES } from '@/shared/const';
 import { periodLabels, rubles, type DateRange } from '@/shared/lib';
@@ -33,7 +35,15 @@ export function ProductDetail({
     notices: string[];
     correctUrl: boolean;
 }) {
-    const [period, setPeriod] = useState(initialPeriod);
+    const { start: initialStart, end: initialEnd } = initialPeriod;
+    const searchParams = useSearchParams();
+    const { dates: period } = readRentalPeriod(
+        {
+            start: searchParams?.get('start') ?? undefined,
+            end: searchParams?.get('end') ?? undefined,
+        },
+        initialPeriod,
+    );
     const href = productHref(product.id, period);
     const catalogUrl = catalogHref({ dates: period, page: 1 });
     const categoryUrl = catalogHref({ dates: period, page: 1, category: product.category });
@@ -66,18 +76,36 @@ export function ProductDetail({
         }
         if (correctUrl) {
             const url = new URL(window.location.href);
-            url.searchParams.set('start', initialPeriod.start);
-            url.searchParams.set('end', initialPeriod.end);
-            window.history.replaceState(window.history.state, '', url);
+            const starts = url.searchParams.getAll('start');
+            const ends = url.searchParams.getAll('end');
+            const { notices: currentNotices } = readRentalPeriod(
+                {
+                    start: starts.length > 1 ? starts : starts[0],
+                    end: ends.length > 1 ? ends : ends[0],
+                },
+                { start: initialStart, end: initialEnd },
+            );
+            if (starts.length === 0 || ends.length === 0 || currentNotices.length > 0) {
+                url.searchParams.set('start', initialStart);
+                url.searchParams.set('end', initialEnd);
+                window.history.replaceState(
+                    { productFromCatalog: window.history.state?.productFromCatalog === true },
+                    '',
+                    url,
+                );
+            }
         }
-    }, [correctUrl, initialPeriod.start, initialPeriod.end]);
+    }, [correctUrl, initialStart, initialEnd]);
 
     function applyPeriod(dates: DateRange) {
-        setPeriod(dates);
         const url = new URL(window.location.href);
         url.searchParams.set('start', dates.start);
         url.searchParams.set('end', dates.end);
-        window.history.replaceState(window.history.state, '', url);
+        window.history.replaceState(
+            { productFromCatalog: window.history.state?.productFromCatalog === true },
+            '',
+            url,
+        );
     }
 
     const picker = (
