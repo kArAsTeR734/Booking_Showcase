@@ -1,28 +1,25 @@
 import { z } from 'zod';
+import {
+    rentalAmountsSchema,
+    rentalItemSelectionSchema,
+    rentalPeriodSchema,
+    rentalServiceIdSchema,
+    rentalServiceSchema,
+    type DateRange,
+} from '@/shared/contracts';
 import { contactSchema } from './contact-schema';
 const quoteSchema = z.object({
     items: z
         .array(
-            z.object({
-                productId: z.string().min(1),
+            rentalItemSelectionSchema.extend({
                 name: z.string().min(1),
-                quantity: z.number().int().positive(),
             }),
         )
         .min(1),
-    services: z.array(
-        z.object({
-            id: z.enum(['insurance', 'cleaning']),
-            name: z.string(),
-            price: z.number().nonnegative(),
-        }),
+    services: z.array(rentalServiceSchema),
+    totals: rentalAmountsSchema.refine((amounts) =>
+        Object.values(amounts).every((value) => value >= 0),
     ),
-    totals: z.object({
-        rental: z.number().nonnegative(),
-        services: z.number().nonnegative(),
-        deposit: z.number().nonnegative(),
-        total: z.number().nonnegative(),
-    }),
 });
 const attemptSchema = z.object({
     owner: z.string().min(1),
@@ -31,14 +28,10 @@ const attemptSchema = z.object({
     paid: z.boolean().default(false),
     quote: quoteSchema.optional(),
     body: z.object({
-        items: z
-            .array(z.object({ productId: z.string(), quantity: z.number().int().positive() }))
-            .min(1),
-        period: z
-            .object({ start: z.iso.date(), end: z.iso.date() })
-            .refine(({ start, end }) => start < end),
+        items: z.array(rentalItemSelectionSchema.extend({ productId: z.string() })).min(1),
+        period: rentalPeriodSchema,
         contacts: contactSchema,
-        serviceIds: z.array(z.enum(['insurance', 'cleaning'])),
+        serviceIds: z.array(rentalServiceIdSchema),
     }),
 });
 export type Attempt = z.infer<typeof attemptSchema>;
@@ -88,11 +81,7 @@ export function removeAttempt(owner: string, expectedKey?: string) {
 }
 export function matchesCart(
     attempt: Attempt,
-    cart: {
-        period: { start: string; end: string } | null;
-        items: { productId: string; quantity: number }[];
-        serviceIds: ('insurance' | 'cleaning')[];
-    },
+    cart: Pick<Attempt['body'], 'items' | 'serviceIds'> & { period: DateRange | null },
 ) {
     return (
         JSON.stringify({ period: cart.period, items: cart.items, serviceIds: cart.serviceIds }) ===

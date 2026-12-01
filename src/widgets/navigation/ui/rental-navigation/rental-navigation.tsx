@@ -2,36 +2,34 @@ import { CalendarDays, MountainSnow, Search, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Button } from '@/shared/ui';
+import { RentalProfileMenu, type RentalProfile } from '../rental-profile-menu/rental-profile-menu';
 import styles from './rental-navigation.module.css';
 
-type RentalNavigationProps = {
-    homeHref: string;
-    links: readonly { href: string; label: string; current?: 'page' | 'section' }[];
+type CatalogControls = {
+    profile?: never;
     cartHref: string;
     cartCount?: number;
     searchHref: string;
-    compact?: boolean;
-    flush?: boolean;
     cartControl?: ReactNode;
 } & (
     | { dateControl: ReactNode; dates?: never }
     | { dateControl?: never; dates: { href: string; label: string } }
 );
 
+type RentalNavigationProps = {
+    homeHref: string;
+    links: readonly { href: string; label: string; current?: 'page' | 'section' }[];
+    compact?: boolean;
+    flush?: boolean;
+} & (CatalogControls | { profile: RentalProfile });
+
 export function RentalNavigation({
     homeHref,
     links,
-    dates,
-    cartHref,
-    cartCount,
-    searchHref,
     compact = false,
     flush = false,
-    dateControl,
-    cartControl,
+    ...controls
 }: RentalNavigationProps) {
-    const cartLabel = cartCount === undefined ? 'Корзина' : `Корзина · ${cartCount}`;
-
     return (
         <nav
             aria-label={compact ? 'Мобильная навигация проката' : 'Навигация проката'}
@@ -57,6 +55,26 @@ export function RentalNavigation({
                     </li>
                 ))}
             </ul>
+            {controls.profile ? (
+                <RentalProfileMenu {...controls.profile} />
+            ) : (
+                <CatalogNavigationTools {...controls} />
+            )}
+        </nav>
+    );
+}
+
+function CatalogNavigationTools({
+    dates,
+    cartHref,
+    cartCount,
+    searchHref,
+    dateControl,
+    cartControl,
+}: CatalogControls) {
+    const cartLabel = cartCount === undefined ? 'Корзина' : `Корзина · ${cartCount}`;
+    return (
+        <>
             <div className={styles.desktopTools}>
                 {dateControl !== undefined ? (
                     dateControl
@@ -89,6 +107,6 @@ export function RentalNavigation({
                     </Link>
                 </Button>
             </div>
-        </nav>
+        </>
     );
 }

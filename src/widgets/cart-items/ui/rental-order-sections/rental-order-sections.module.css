@@ -1,0 +1,38 @@
+.blocks {
+    display: grid;
+    gap: 20px;
+}
+
+.panel {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid #e3e9e5;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.panel h2 {
+    margin: 0 0 16px;
+    font-size: 20px;
+}
+
+.panel p {
+    color: #58645d;
+}
+
+.lines > * {
+    min-width: 0;
+    padding: 16px 0;
+    border-top: 1px solid #e3e9e5;
+}
+
+.services {
+    display: grid;
+    gap: 12px;
+}
+
+@media (max-width: 820px) {
+    .panel {
+        padding: 16px;
+    }
+}

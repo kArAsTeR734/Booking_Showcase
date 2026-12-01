@@ -1,6 +1,12 @@
-export const categories = { tents: 'Палатки', sup: 'SUP-борды', gear: 'Снаряжение' };
-export type Category = keyof typeof categories;
-export const categoryKeys = Object.keys(categories) as Category[];
+import { productCategorySchema, type ProductCategory } from '@/shared/contracts';
+
+export const categories = {
+    tents: 'Палатки',
+    sup: 'SUP-борды',
+    gear: 'Снаряжение',
+} satisfies Record<ProductCategory, string>;
+export type Category = ProductCategory;
+export const categoryKeys = productCategorySchema.options;
 export type Sort = 'price-asc' | 'price-desc';
 export type Filters = {
     category?: Category;

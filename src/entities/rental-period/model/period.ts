@@ -1,6 +1,7 @@
 import { isValidDate, type DateRange } from '@/shared/lib';
+import type { RouteSearchParams } from '@/shared/routing';
 
-export type SearchParams = Record<string, string | string[] | undefined>;
+export type SearchParams = RouteSearchParams;
 
 export function safePeriod(today: string): DateRange {
     const end = new Date(`${today}T00:00:00Z`);

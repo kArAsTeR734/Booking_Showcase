@@ -9,10 +9,10 @@ import {
     type Attempt,
 } from './attempt';
 
-const body = {
+const body: Attempt['body'] = {
     period: { start: '2026-09-14', end: '2026-09-17' },
     items: [{ productId: 'tent', quantity: 1 }],
-    serviceIds: [] as ('insurance' | 'cleaning')[],
+    serviceIds: [],
     contacts: { name: 'Иван', phone: '1234567' },
 };
 const attempt: Attempt = { owner: 'owner-a', key: 'key-a', body, paid: false };
@@ -38,6 +38,33 @@ it('восстанавливает только корректную запис�
     expect(parseAttempt(JSON.stringify(attempt))).toEqual(attempt);
     expect(parseAttempt('{broken')).toBeNull();
     expect(parseAttempt(JSON.stringify({ ...attempt, body: { ...body, items: [] } }))).toBeNull();
+});
+
+it('сохраняет название и цену услуг из сохранённого расчёта и проверяет итог', () => {
+    const quote: NonNullable<Attempt['quote']> = {
+        items: [{ ...body.items[0], name: 'Палатка' }],
+        services: [{ id: 'insurance', name: 'Сохранённое название', price: 390 }],
+        totals: { rental: 900, deposit: 1000, services: 390, total: 2290 },
+    };
+    const quoted: Attempt = {
+        ...attempt,
+        body: { ...body, serviceIds: ['insurance'] },
+        quote,
+    };
+    expect(parseAttempt(JSON.stringify(quoted))).toEqual(quoted);
+    expect(
+        parseAttempt(
+            JSON.stringify({
+                ...quoted,
+                quote: { ...quote, totals: { ...quote.totals, total: -1 } },
+            }),
+        ),
+    ).toBeNull();
+    expect(
+        parseAttempt(
+            JSON.stringify({ ...quoted, body: { ...quoted.body, serviceIds: ['unknown'] } }),
+        ),
+    ).toBeNull();
 });
 it('сохраняет попытки владельцев отдельно и удаляет только указанную попытку', () => {
     const second: Attempt = { ...attempt, owner: 'owner-b', key: 'key-b' };

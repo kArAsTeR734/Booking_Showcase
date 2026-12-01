@@ -1,11 +1,10 @@
 'use client';
 
+import { rentalServiceNames } from '@/shared/contracts';
 import { formatDateRange, rubles } from '@/shared/lib';
 import { Button, PriceBreakdownRow } from '@/shared/ui';
 import type { Attempt } from '../../model/attempt';
 import styles from './pending-checkout.module.css';
-
-const serviceNames = { insurance: 'Страховка', cleaning: 'Финальная чистка' } as const;
 
 export function PendingCheckout({
     attempt,
@@ -72,7 +71,7 @@ export function PendingCheckout({
                     {body.serviceIds.length ? (
                         <ul>
                             {body.serviceIds.map((id) => (
-                                <li key={id}>{serviceNames[id]}</li>
+                                <li key={id}>{rentalServiceNames[id]}</li>
                             ))}
                         </ul>
                     ) : (

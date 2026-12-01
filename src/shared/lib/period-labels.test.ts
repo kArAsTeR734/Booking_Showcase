@@ -10,3 +10,9 @@ it('formats a short period and includes the year across New Year', () => {
     expect(newYear.range).toContain('2027');
     expect(newYear.duration).toBe('3 дня');
 });
+
+it('может показать год для периода в пределах одного года', () => {
+    const period = { start: '2026-09-14', end: '2026-09-17' };
+    expect(periodLabels(period).range).not.toContain('2026');
+    expect(periodLabels(period, { includeYear: true }).range).toContain('2026');
+});

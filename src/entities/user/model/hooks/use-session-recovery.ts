@@ -1,59 +1,51 @@
 'use client';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { MockApiError, requestMock } from '@/shared/api';
-import { ROUTES } from '@/shared/const';
-import { useQueryClient } from '@tanstack/react-query';
-import { useSessionStore, useSessionStoreApi } from './use-session-store';
-import { sessionSchema } from '../types/session-schema';
 
-export function useSessionRecovery(error: unknown, returnTo: string) {
-    const session = useSessionStore((state) => state.session);
-    const sessionStore = useSessionStoreApi();
-    const setSessionIfCurrent = useSessionStore((state) => state.setSessionIfCurrent);
-    const logoutIfCurrent = useSessionStore((state) => state.logoutIfCurrent);
-    const client = useQueryClient();
-    const router = useRouter();
-    const handling = useRef(false);
-    const handledError = useRef<unknown>(null);
-    useEffect(() => {
-        if (
-            !(error instanceof MockApiError) ||
-            error.status !== 401 ||
-            !session ||
-            handling.current ||
-            handledError.current === error
-        )
-            return;
-        handling.current = true;
-        handledError.current = error;
-        void requestMock('/session/refresh', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${session.token}` },
-        })
-            .then(async (response) => {
+import { requestMock } from '@/shared/api';
+import { sessionSchema, type Session } from '../types/session-schema';
+import { withSessionRecovery } from '../utils/with-session-recovery';
+import { useSessionStoreApi } from './use-session-store';
+
+export function useSessionRecovery() {
+    const store = useSessionStoreApi();
+
+    return function run<T>(
+        session: Session,
+        request: (token: string) => Promise<T>,
+        options: {
+            signal?: AbortSignal;
+            onUnauthorized?: () => void;
+            afterRefresh?: (token: string) => Promise<T>;
+        } = {},
+    ) {
+        const { signal, onUnauthorized, afterRefresh } = options;
+        let current = session;
+
+        return withSessionRecovery(session.token, request, {
+            onUnauthorized,
+            afterRefresh,
+            onRejected: () => {
+                if (!signal?.aborted) store.getState().logoutIfCurrent(current);
+            },
+            refresh: async () => {
+                const response = await requestMock('/session/refresh', {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${current.token}` },
+                    signal,
+                });
                 const renewed = sessionSchema.parse(await response.json());
-                setSessionIfCurrent(session, renewed);
-            })
-            .catch((failure: unknown) => {
-                if (sessionStore.getState().session !== session) return;
-                if (failure instanceof MockApiError && failure.status === 401) {
-                    if (!logoutIfCurrent(session)) return;
-                    client.removeQueries({ queryKey: ['bookings', session.user.id] });
-                    router.replace(`${ROUTES.auth}?returnTo=${encodeURIComponent(returnTo)}`);
+                signal?.throwIfAborted();
+                if (store.getState().session !== current)
+                    throw new DOMException('Session changed', 'AbortError');
+                if (renewed.user.id !== current.user.id) {
+                    store.getState().logoutIfCurrent(current);
+                    throw new DOMException('Session owner changed', 'AbortError');
                 }
-            })
-            .finally(() => {
-                handling.current = false;
-            });
-    }, [
-        error,
-        session,
-        sessionStore,
-        setSessionIfCurrent,
-        logoutIfCurrent,
-        client,
-        router,
-        returnTo,
-    ]);
+                if (renewed.token !== current.token) {
+                    store.getState().setSessionIfCurrent(current, renewed);
+                    current = renewed;
+                }
+                return current.token;
+            },
+        });
+    };
 }

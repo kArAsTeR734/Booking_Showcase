@@ -10,17 +10,6 @@
     border-radius: 8px;
     background: var(--design-surface);
 }
-.image {
-    position: relative;
-    width: 104px;
-    height: 88px;
-    overflow: hidden;
-    border-radius: var(--radius-small);
-    background: var(--design-sand);
-}
-.image img {
-    object-fit: cover;
-}
 .info {
     display: grid;
     gap: 4px;

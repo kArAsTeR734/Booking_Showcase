@@ -3,21 +3,11 @@ import 'server-only';
 import { QueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { MockApiError, requestMock } from '@/shared/api';
+import { catalogProductSchema } from '@/shared/contracts';
 import { productQuery, type CatalogQuery } from '../model/catalog-query';
 
-const product = z.object({
-    id: z.string(),
-    name: z.string(),
-    category: z.enum(['tents', 'sup', 'gear']),
-    details: z.string(),
-    dailyRate: z.number().nonnegative(),
-    deposit: z.number().nonnegative(),
-    available: z.boolean(),
-    imageSrc: z.string(),
-});
-
 const responseSchema = z.object({
-    items: z.array(product),
+    items: z.array(catalogProductSchema),
     total: z.number().int().nonnegative(),
     pageSize: z.number().int().positive(),
     page: z.number().int().positive(),

@@ -9,3 +9,6 @@ export const sessionSchema = z.object({
         email: z.email(),
     }),
 });
+
+export type Session = z.infer<typeof sessionSchema>;
+export type User = Session['user'];

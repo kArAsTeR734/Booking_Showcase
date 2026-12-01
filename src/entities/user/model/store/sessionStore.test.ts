@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSessionStore, type Session } from './sessionStore';
+import type { Session } from '../types/session-schema';
+import { createSessionStore } from './sessionStore';
 
 const user = { id: 'user-a', name: 'Алексей', surname: 'Иванов', email: 'a@example.com' };
 const first: Session = { token: 'token-a', user };

@@ -4,13 +4,33 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { MockApiError, requestMock } from '@/shared/api';
 import { SessionContent } from '../../ui/session-content/session-content';
 import { SessionContext } from '../context/session-context';
-import { sessionSchema } from '../types/session-schema';
+import { sessionSchema, type Session } from '../types/session-schema';
 import { createSessionStore } from '../store/sessionStore';
 import { getSessionToken, removeSessionToken } from '../utils/session-token';
 
-export function UserSessionProvider({ children }: { children: ReactNode }) {
+export function UserSessionProvider({
+    children,
+    onSessionEnd,
+}: {
+    children: ReactNode;
+    onSessionEnd?: (previous: Session) => void;
+}) {
     const [store] = useState(() => createSessionStore());
     const [attempt, setAttempt] = useState(0);
+
+    useEffect(
+        () =>
+            store.subscribe(({ session }, previous) => {
+                if (
+                    previous.session &&
+                    (previous.session.token !== session?.token ||
+                        previous.session.user.id !== session.user.id)
+                ) {
+                    onSessionEnd?.(previous.session);
+                }
+            }),
+        [store, onSessionEnd],
+    );
 
     useEffect(() => {
         store.setState({ retry: () => setAttempt((value) => value + 1) });

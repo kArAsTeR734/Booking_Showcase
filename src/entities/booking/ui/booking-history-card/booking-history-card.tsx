@@ -1,37 +1,50 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import Link from 'next/link';
-import { StatusBadge } from '@/shared/ui';
+import { ROUTES } from '@/shared/const';
+import { periodLabels, rubles } from '@/shared/lib';
+import { ProductThumbnail } from '@/shared/ui';
+import type { BookingHistoryItem } from '../../model/booking';
+import { BookingStatusBadge } from '../booking-status-badge/booking-status-badge';
 import styles from './booking-history-card.module.css';
 
-type BookingHistoryCardProps = {
-    number: string;
-    status: string;
-    details: string;
-    total: string;
-    href: string;
-};
+export function BookingHistoryCard({ booking }: { booking: BookingHistoryItem }) {
+    const { id, number, historyStatus, period, items, totals } = booking;
+    const { range, duration } = periodLabels(period, { includeYear: true });
+    const preview = items.find(({ imageSrc }) => imageSrc);
 
-export function BookingHistoryCard({
-    number,
-    status,
-    details,
-    total,
-    href,
-}: BookingHistoryCardProps) {
     return (
         <article className={styles.card}>
-            <div className={styles.row}>
-                <h3 className={styles.number}>
-                    <Link href={href} className={styles.link}>
-                        Бронь #{number}
-                    </Link>
-                </h3>
-                <StatusBadge>{status}</StatusBadge>
+            <ProductThumbnail
+                src={preview?.imageSrc}
+                sizes="(max-width: 820px) 60px, 104px"
+                className={styles.image}
+            />
+            <div className={styles.info}>
+                <div className={styles.heading}>
+                    <h2 className={styles.number}>Бронь #{number}</h2>
+                    <BookingStatusBadge status={historyStatus} />
+                </div>
+                <p className={styles.details}>
+                    <CalendarDays size={16} aria-hidden />
+                    <span>
+                        {range} · {duration} · {items.length} поз.
+                    </span>
+                </p>
+                <p className={styles.items}>{items.map(({ name }) => name).join(', ')}</p>
             </div>
-            <p className={styles.details}>{details}</p>
-            <div className={styles.row}>
-                <strong className={styles.total}>Итого {total}</strong>
-                <ArrowRight size={21} className={styles.arrow} aria-hidden />
+            <div className={styles.summary}>
+                <p>
+                    Итого <strong className={styles.total}>{rubles(totals.total)}</strong>
+                </p>
+                {historyStatus === 'confirmed' ? (
+                    <Link
+                        href={ROUTES.bookingDetail(id)}
+                        className={styles.link}
+                        aria-label={`Открыть бронь #${number}`}
+                    >
+                        Открыть <ArrowRight size={17} aria-hidden />
+                    </Link>
+                ) : null}
             </div>
         </article>
     );

@@ -91,7 +91,7 @@ describe('rental HTTP mock', () => {
 
     it('identifies unavailable items, retries payment on the same booking and keeps history session-scoped', async () => {
         const headers = { ...(await login()), 'Idempotency-Key': 'cart-1' };
-        const period = { start: '2026-09-14', end: '2026-09-17' };
+        const period = { start: '2099-09-14', end: '2099-09-17' };
         const contacts = { name: 'Иван', phone: '+7 900 123 45 67' };
         const tent = { productId: 'tent', quantity: 1 };
         const sup = { productId: 'sup', quantity: 1 };
@@ -135,10 +135,22 @@ describe('rental HTTP mock', () => {
         expect(await (await request('GET', 'bookings', headers)).json()).toEqual({ items: [] });
 
         const retry = await request('POST', payment, headers);
-        const paid = { ...booking, status: 'paid' };
+        const paid = { ...booking, status: 'paid', historyStatus: 'confirmed' };
         expect(await retry.json()).toEqual(paid);
         expect(await (await request('POST', payment, headers)).json()).toEqual(paid);
-        expect(await (await request('GET', 'bookings', headers)).json()).toEqual({ items: [paid] });
+        expect(await (await request('GET', 'bookings', headers)).json()).toEqual({
+            items: [
+                {
+                    id: paid.id,
+                    number: paid.number,
+                    createdAt: paid.createdAt,
+                    period,
+                    historyStatus: 'confirmed',
+                    items: [{ name: 'Сапборд', imageSrc: '/images/rental-equipment.png' }],
+                    totals: { total: paid.totals.total },
+                },
+            ],
+        });
         expect(await (await request('GET', 'bookings', await login())).json()).toEqual({
             items: [],
         });
@@ -174,7 +186,7 @@ describe('session identity', () => {
                 { productId: 'tent', quantity: 2 },
                 { productId: 'backpack', quantity: 1 },
             ],
-            period: { start: '2026-09-14', end: '2026-09-17' },
+            period: { start: '2099-09-14', end: '2099-09-17' },
             contacts: { name: 'Иван', phone: '+7 900 123 45 67' },
             serviceIds: ['insurance', 'cleaning'],
         };
@@ -205,5 +217,134 @@ describe('session identity', () => {
         expect(await (await request('GET', `bookings/${created.id}`, renewed)).json()).toEqual(
             paid,
         );
+    });
+});
+
+describe('booking history', () => {
+    const period = { start: '2026-09-14', end: '2026-09-17' };
+
+    async function create(headers: HeadersInit, key: string) {
+        const bookingHeaders = new Headers(headers);
+        bookingHeaders.set('Idempotency-Key', key);
+        const response = await request('POST', 'bookings', bookingHeaders, {
+            items: [{ productId: 'tent', quantity: 2 }],
+            period,
+            contacts: { name: 'Иван', phone: '+7 900 123 45 67' },
+            serviceIds: ['insurance'],
+        });
+        expect(response.status).toBe(201);
+        return response.json();
+    }
+
+    it('проверяет токен и владельца при чтении истории, деталей и отмене', async () => {
+        const owner = await login();
+        const other = await login();
+        const booking = await create(owner, 'owner');
+        const detail = `bookings/${booking.id}`;
+        const cancel = `${detail}/cancel`;
+        const expired = { ...owner, 'X-Mock-Scenario': 'expired-session' };
+        for (const headers of [undefined, { Authorization: 'Bearer unknown' }, expired]) {
+            for (const [method, path] of [
+                ['GET', 'bookings'],
+                ['GET', detail],
+                ['POST', cancel],
+            ] as const) {
+                const rejected = await request(method, path, headers);
+                expect(rejected.status).toBe(401);
+                expect(rejected.headers.get('cache-control')).toBe('private, no-store');
+                expect(await rejected.json()).toEqual({ code: 'SESSION_EXPIRED' });
+            }
+        }
+        for (const [path, headers] of [
+            [detail, other],
+            ['bookings/unknown', owner],
+        ] as const) {
+            expect((await request('GET', path, headers)).status).toBe(404);
+            expect((await request('POST', `${path}/cancel`, headers)).status).toBe(404);
+        }
+        const pending = await request('POST', cancel, owner);
+        expect(pending.status).toBe(409);
+        expect(await pending.json()).toEqual({ code: 'BOOKING_NOT_CANCELLABLE' });
+        expect(await (await request('GET', detail, owner)).json()).toEqual(booking);
+    });
+
+    it('сохраняет исходную сумму и статус после повторов отмены, оплаты и входа', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-09-17T20:59:59Z'));
+        try {
+            const email = `${crypto.randomUUID()}@example.com`;
+            const owner = await login(email);
+            const booking = await create(owner, 'cancelled');
+            expect(booking.createdAt).toBe('2026-09-17T20:59:59.000Z');
+            const detail = `bookings/${booking.id}`;
+            const paid = await (await request('POST', `${detail}/payment`, owner)).json();
+            expect(paid.historyStatus).toBe('confirmed');
+            const cancelled = { ...paid, historyStatus: 'cancelled' };
+            expect(await (await request('POST', `${detail}/cancel`, owner)).json()).toEqual(
+                cancelled,
+            );
+
+            vi.setSystemTime(new Date('2026-09-18T08:00:00Z'));
+            const renewed = await login(email);
+            expect(await (await request('POST', `${detail}/cancel`, renewed)).json()).toEqual(
+                cancelled,
+            );
+            expect(await (await request('POST', `${detail}/payment`, renewed)).json()).toEqual(
+                cancelled,
+            );
+            const snapshot = await request('GET', detail, renewed);
+            expect(snapshot.headers.get('cache-control')).toBe('private, no-store');
+            expect(await snapshot.json()).toEqual(cancelled);
+            const list = await request('GET', 'bookings', renewed);
+            expect(list.headers.get('cache-control')).toBe('private, no-store');
+            expect(await list.json()).toMatchObject({
+                items: [
+                    {
+                        id: booking.id,
+                        historyStatus: 'cancelled',
+                        totals: { total: booking.totals.total },
+                    },
+                ],
+            });
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('завершает бронь ровно на следующий календарный день при чтении и перед отменой', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-09-17T20:59:59Z'));
+        try {
+            const owner = await login();
+            const first = await create(owner, 'read-first');
+            const second = await create(owner, 'cancel-first');
+            const firstDetail = `bookings/${first.id}`;
+            const secondDetail = `bookings/${second.id}`;
+            await request('POST', `${firstDetail}/payment`, owner);
+            await request('POST', `${secondDetail}/payment`, owner);
+            expect(await (await request('GET', firstDetail, owner)).json()).toMatchObject({
+                historyStatus: 'confirmed',
+            });
+
+            vi.setSystemTime(new Date('2026-09-17T21:00:00Z'));
+            const cancel = await request('POST', `${secondDetail}/cancel`, owner);
+            expect(cancel.status).toBe(409);
+            expect(await cancel.json()).toEqual({ code: 'BOOKING_NOT_CANCELLABLE' });
+            expect(await (await request('GET', 'bookings', owner)).json()).toMatchObject({
+                items: [
+                    {
+                        id: first.id,
+                        historyStatus: 'completed',
+                        totals: { total: first.totals.total },
+                    },
+                    { id: second.id, historyStatus: 'completed' },
+                ],
+            });
+            expect(
+                await (await request('POST', `${firstDetail}/payment`, owner)).json(),
+            ).toMatchObject({ historyStatus: 'completed' });
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

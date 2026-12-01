@@ -1,8 +1,7 @@
 import { createStore } from 'zustand/vanilla';
-import type { User } from '../types/user.types';
+import type { Session } from '../types/session-schema';
 import { removeSessionToken, saveSessionToken } from '../utils/session-token';
 
-export type Session = { token: string; user: User };
 export type SessionStore = {
     session: Session | null;
     status: 'checking' | 'authenticated' | 'guest' | 'error';

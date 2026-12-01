@@ -12,15 +12,19 @@ const meta = {
             { href: '#dates', label: 'Как получить' },
             { href: '#booking', label: 'История' },
         ],
-        dates: { href: '#dates', label: '14–17 сен' },
-        cartHref: '#cart',
-        cartCount: 2,
-        searchHref: '#catalog',
     },
 } satisfies Meta<typeof RentalNavigation>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Desktop: Story = {};
-export const Mobile: Story = { args: { compact: true } };
+const catalog = {
+    dates: { href: '#dates', label: '14–17 сен' },
+    cartHref: '#cart',
+    cartCount: 2,
+    searchHref: '#catalog',
+};
+
+export const Desktop: Story = { args: catalog };
+export const Mobile: Story = { args: { ...catalog, compact: true } };
+export const Profile: Story = { args: { profile: { name: 'Алексей Иванов', onLogout: () => {} } } };
